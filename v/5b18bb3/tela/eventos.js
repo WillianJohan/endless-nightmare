@@ -1,0 +1,121 @@
+// O que aconteceu no mundo vira som, aviso e efeito.
+import * as som from './som.js';
+import { impulsionar } from './luta.js';
+import { clarear } from './perigo.js';
+import { ITENS } from '../nucleo/dados/itens.js';
+import { app, estado } from './estado.js';
+
+const TEXTOS = {
+  cheia: 'Sua bolsa está cheia.',
+  semPicareta: 'Precisa de uma picareta. Dá para fazer com graveto e pedra.',
+  semFlecha: 'Sem flechas.',
+  quebrou: 'Quebrou de tanto usar.',
+  apagou: 'A tocha acabou.',
+  escuro: 'No escuro eles te caçam. Ache luz!',
+  curaComFome: 'Comer faz a vida voltar: encha a barra de comida.',
+};
+const CAUSAS = { comida: 'Comeu o que não devia', x: 'Você caiu' };
+const RECUSAS = {
+  cheio: 'Você está de barriga e vida cheias.',
+  fogoOcupado: 'Este fogo já está cheio de coisa. Pegue o que ficou pronto.',
+  fogoCheio: 'O fogo já está no máximo.',
+  bicho: 'Tem um bicho no lugar da obra.',
+  gente: 'Tem gente no lugar da obra.',
+  dormindo: 'Tem gente dormindo aí.',
+};
+const MEUS = new Set(['pegou', 'vestiu', 'comeu', 'fabricou', 'escuro', 'dormiu', 'apagou', 'carregou']);
+const SOM_MAGIA = { agulha: 'magiaAgulha', novelo: 'magiaNovelo', remendo: 'magiaRemendo' };
+const GOLPES = [
+  [0.2, 0.1, 40],
+  [0.25, 0.15, 50],
+  [0.55, 0.45, 100],
+  [0.85, 0.85, 180],
+]; // passo 1, 2, 3 do combo e o pesado
+// O registro do som e da vibração de cada acontecimento. Sem `som`, toca o de mesmo nome do evento; `vibra` recebe se é meu e a
+// distância, e devolve [fraco, forte, ms] ou nada.
+export const REGISTRO = {
+  golpe: { som: (e) => (e.n === 4 ? 'pesado' : e.n === 3 ? 'golpe3' : 'golpe'), vibra: (e, meu) => meu && GOLPES[e.n - 1] },
+  acertou: {
+    som: (e) => (e.forte ? 'acertouForte' : 'acertou'),
+    vibra: (e, meu, junto) => (e.j === undefined || meu) && junto < 4 && (e.forte ? [0.7, 0.65, 130] : [0.45, 0.25, 70]),
+  },
+  rolou: { vibra: (e, meu) => meu && [0.5, 0.25, 90] },
+  carregou: { vibra: (e, meu) => meu && [0.4, 0.15, 70] },
+  magia: { som: (e) => SOM_MAGIA[e.m], vibra: (e, meu) => meu && [0.4, 0.3, 110] },
+  curou: { vibra: (e, meu) => meu && [0.15, 0.3, 140] },
+  avisa: { vibra: (e, meu, junto) => junto < 5 && [0.3, 0, 60] },
+  interrompido: { vibra: (e, meu, junto) => junto < 5 && [0.4, 0.65, 120] },
+  ferido: {
+    vibra: (e, meu) => meu && e.causa !== 'acido' && [0.5, 0.8, 180],
+  },
+  cortou: { som: (e) => (e.mina ? 'minerou' : 'cortou') },
+  tombou: { som: (e) => (e.mina ? 'rachou' : 'tombou'), vibra: (e, meu, junto) => junto < 6 && [0.2, 0.5, 220] },
+  mudou: { som: () => 'construiu', vibra: (e, meu) => meu && [0.2, 0.3, 80] },
+  encara: { vibra: (e, meu, junto) => junto < 9 && [0.2, 0.1, 220] },
+  pancada: { vibra: (e, meu, junto) => junto < 8 && [0.6, 1, 350] },
+};
+let avisouMedo = false; // a primeira vez que um deles cria coragem, o jogo explica
+export function aoEvento(e) {
+  const { cena, painel } = app;
+  const { corpo } = estado;
+  const eu = estado.partida?.eu;
+  if (!eu) return;
+  if (e.t === 'fase') {
+    som.tocar(e.fase);
+    if (e.fase === 'noite') app.controles.vibrar(0.3, 0.6, 900);
+    painel.aviso(
+      e.fase === 'entardecer'
+        ? 'Está escurecendo. Prepare o fogo.'
+        : e.fase === 'noite'
+          ? 'O mundo virou do avesso.'
+          : `Amanheceu. Dia ${e.dia}.`,
+      'forte',
+    );
+    return;
+  }
+  cena.evento(e);
+  const junto = Math.hypot(e.x - corpo.x, e.z - corpo.z);
+  const meu = e.j === eu.id;
+  if (meu && (e.t === 'golpe' || e.t === 'rolou')) impulsionar(e);
+  const registro = REGISTRO[e.t];
+  const vibra = registro?.vibra?.(e, meu, junto);
+  if (vibra) app.controles.vibrar(...vibra);
+  if (e.t === 'acido' || (e.t === 'ferido' && e.causa === 'acido' && Math.random() > 0.15)) return;
+  // o que sai de um recipiente tem um aviso só (em 'abriu'), sem um som por item
+  if (e.saque) return;
+  if (e.t === 'encara' && junto < 14 && !avisouMedo) {
+    avisouMedo = true;
+    painel.aviso('Eles têm medo da luz, mas podem criar coragem. Prepare-se!');
+  }
+  if (!MEUS.has(e.t) || meu) som.tocar(registro?.som?.(e) ?? e.t, Math.max(0, 1 - junto / 22));
+  if (!meu) return;
+  if (e.t === 'ferido' && e.causa !== 'acido') clarear();
+  // plaquinha pronta já pede o texto
+  if (e.t === 'construiu' && e.tipo === 'placa') {
+    const p = estado.partida.terreno.celas.get(`${Math.floor(e.x)},${Math.floor(e.z)}`);
+    if (p?.tipo === 'placa') painel.abrirJanela(p);
+  }
+  if (e.t === 'recusou') {
+    som.tocar('nega');
+    painel.aviso(RECUSAS[e.motivo]);
+  }
+  if (e.t === 'curou') painel.aviso('O remendo pegou.');
+  if (TEXTOS[e.t]) {
+    painel.aviso(e.t === 'cheia' && e.i ? `Bolsa cheia: ${ITENS[e.i].nome} ficou no chão, no seu pé.` : TEXTOS[e.t]);
+    if (e.t === 'cheia' || e.t.startsWith('sem')) som.tocar('nega');
+  }
+  if (e.t === 'pegou') painel.ganhou(e.i, e.n);
+  if (e.t === 'abriu') painel.achado(e.tipo, e.itens ?? [], e.caiu);
+  if (e.t === 'morreu') painel.causa = CAUSAS[e.causa] ?? 'Um bicho te pegou';
+  if (e.t === 'naoDorme') {
+    som.tocar('nega');
+    painel.aviso(
+      {
+        dia: 'Só dá para dormir de noite.',
+        semLuz: 'Precisa de luz forte na cama: acenda uma fogueira perto.',
+        cheia: 'Não tem lugar aí.',
+      }[e.motivo],
+    );
+  }
+  if (e.t === 'dormiu') painel.aviso('Você vai renascer aqui.');
+}
