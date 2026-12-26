@@ -1,0 +1,431 @@
+// O livro costurado: abas na beirada (categorias de fabricar e o mapa), a receita na página esquerda e a bolsa na direita.
+import { el, espaco, imagem, icone, nomeDe, ESTILOS_NOMES } from './base.js';
+import { glifo } from '../entrada/glifos.js';
+import { retratoBoneco } from './arte/boneco.js';
+import { ITENS, PECAS } from '../../nucleo/dados/itens.js';
+import { contar, temTudo, espacosCom } from '../../nucleo/bolsa.js';
+import { DIA } from '../../nucleo/dados/regras.js';
+import { oficinasPerto, tudoDe } from '../../nucleo/comandos.js';
+import { agrupar, tudoDaAba } from './receitas.js';
+import { nomeCom, ritmoDe, sobraAoFabricar, verboDe } from './textos.js';
+
+const ritmo = (s) => `${s < 0.35 ? 'rápido' : s < 0.55 ? 'médio' : 'lento'} (${String(s).replace('.', ',')} s)`;
+
+export const ABAS = [
+  ['Ferramentas', 'machado', tudoDaAba('Ferramentas')],
+  ['Armas', 'espadaPedra', tudoDaAba('Armas')],
+  ['Luz', 'fogueira', tudoDaAba('Luz')],
+  ['Base', 'casa', tudoDaAba('Base')],
+  ['Oficina', 'bancada', tudoDaAba('Oficina')],
+  ['Comida', 'carneAssada', tudoDaAba('Comida')],
+  ['Cura e roupa', 'curativo', tudoDaAba('Cura e roupa')],
+  ['Mapa', 'mapa', null],
+];
+// onde se faz: `banca: true` é a bancada, um nome é a construção com esse nome
+const oficinaDe = (d) => (d.banca === true ? 'bancada' : d.banca || null);
+const OFICINAS = ['bancada', 'fornalha', 'bigorna', 'caldeirao', 'varal'];
+const UMA = {
+  bancada: 'uma bancada',
+  fornalha: 'uma fornalha',
+  bigorna: 'uma bigorna',
+  caldeirao: 'um caldeirão',
+  varal: 'um varal de carne',
+};
+const receitasDe = (d) => (d.receita ? [d.receita, ...(d.outras ?? [])] : []);
+const duracao = (s) => (s >= 60 ? `${Math.round(s / 60)} min` : `${s} s`);
+const efeito = (d, id) =>
+  [
+    d.mao?.estilo && ['Estilo', ESTILOS_NOMES[d.mao.estilo]],
+    d.mao && ['Dano', d.mao.dano],
+    ritmoDe(d.mao) && ['Ritmo', ritmo(ritmoDe(d.mao))],
+    d.contraAvesso && ['Contra o avesso', `×${String(d.contraAvesso).replace('.', ',')}`],
+    d.golpes && ['Árvore cai em', `${d.golpes} batidas`],
+    d.corpo && ['Protege', `${Math.round(d.corpo * 100)}%`],
+    d.mochila && ['Bolsa', `${espacosCom({ i: id })} espaços`],
+    d.usos && !d.w && ['Uso', d.usos],
+    d.dura && ['Dura', duracao(d.dura)],
+    d.come?.fome && ['Fome', `+${d.come.fome}`],
+    d.come?.vida && ['Vida', d.come.vida > 0 ? `+${d.come.vida}` : d.come.vida],
+    d.queima && ['Queima', `${d.queima} s`],
+    d.luz && ['Luz', d.luz.raio ?? d.luz],
+    d.fere && ['Fere', `${d.fere}, ${d.usos} vezes`],
+    d.porta && ['Porta', 'abre e fecha'],
+    d.colhe && [
+      'Colhe',
+      `${Object.entries(d.colhe.da).map(([i, n]) => `${n} ${nomeCom(i, n).toLowerCase()}`)} a cada ${Math.round(
+        d.colhe.cada / DIA.total,
+      )} dias`,
+    ],
+    d.camas && ['Camas', d.camas],
+    d.guarda && ['Guarda', d.guarda],
+    d.vida && !d.come && ['Resiste', d.vida],
+  ].filter(Boolean);
+const texto = (d) =>
+  d.diz ??
+  (d.assa ? 'Assar na fogueira deixa melhor.' : d.come ? 'Mata a fome.' : d.mao ? 'Serve de arma.' : d.pilha ? 'Serve de material.' : '');
+export const usavel = (d) => !!(d.come || d.mao || d.corpo || d.mochila);
+
+export class Livro {
+  constructor(painel) {
+    this.p = painel;
+    this.aba = 0;
+    this.sel = null; // o que a ficha mostra: { de: 'rec' | 'bolsa' | 'veste', id }
+    this.pego = null; // espaço da bolsa que o controle está levando
+    this.abas = el('nav.abas', { ariaLabel: 'Abas' });
+    this.esq = el('section.pag.esq');
+    this.dir = el('section.pag.dir');
+    this.larga = el('section.pag.larga', { hidden: true });
+    this.dicas = el('.rodape');
+    this.raiz = el(
+      '.camada.veulivro',
+      { hidden: true, 'data-camada': '', 'data-teste': 'livro' },
+      el('.livro', {}, this.abas, this.esq, this.dir, this.larga),
+      this.dicas,
+    );
+    this.visto = null;
+  }
+  get aberto() {
+    return !this.raiz.hidden;
+  }
+  get noMapa() {
+    return this.aberto && ABAS[this.aba][2] === null;
+  }
+  abrir(aba = this.aba) {
+    this.aba = aba;
+    this.raiz.hidden = false;
+    this.sel = null;
+    this.pego = null;
+    this.visto = null;
+    this.p.mapa.enquadrar(); // o mapa abre mostrando tudo
+  }
+  fechar() {
+    this.raiz.hidden = true;
+    this.pego = null;
+  }
+  trocarAba(passo) {
+    this.abrir((this.aba + passo + ABAS.length) % ABAS.length);
+  }
+  // o foco andou: a ficha acompanha
+  focou(e) {
+    const [de, id] = (e.dataset.foco ?? '').split(':');
+    if (!['rec', 'bolsa', 'veste'].includes(de)) return;
+    this.#escolher(de, de === 'bolsa' ? Number(id) : id);
+  }
+  #escolher(de, id) {
+    if (this.sel?.de === de && this.sel.id === id) return;
+    this.sel = { de, id };
+    this.#marcar();
+    this.#ficha();
+  }
+  #marcar() {
+    for (const e of this.raiz.querySelectorAll('.s.on, .s.levando')) e.classList.remove('on', 'levando');
+    if (this.sel) this.raiz.querySelector(`[data-foco="${this.sel.de}:${this.sel.id}"]`)?.classList.add('on');
+    if (this.pego !== null) this.raiz.querySelector(`[data-foco="bolsa:${this.pego}"]`)?.classList.add('levando');
+  }
+  #coisa() {
+    const { de, id } = this.sel ?? {};
+    return de === 'bolsa' ? this.p.eu.bolsa[id] : de === 'veste' ? this.p.eu[id] : null;
+  }
+  // confirmar num bolso: o controle pega e solta; o mouse só escolhe (arrastar troca de lugar)
+  bolso(k, deTecla) {
+    if (deTecla && this.p.controles.modo === 'controle') {
+      if (this.pego === null) {
+        if (this.p.eu.bolsa[k]) this.pego = k;
+      } else {
+        if (this.pego !== k) this.p.mandar({ t: 'trocar', a: this.pego, b: k });
+        this.pego = null;
+      }
+      this.sel = { de: 'bolsa', id: k };
+      this.#marcar();
+      this.#ficha();
+      this.#dicas();
+    } else this.#escolher('bolsa', k);
+  }
+  desistir() {
+    if (this.pego === null) return false;
+    this.pego = null;
+    this.#marcar();
+    this.#dicas();
+    return true;
+  }
+  usar() {
+    const { de, id } = this.sel ?? {};
+    if (de === 'bolsa') this.p.usarEspaco(id);
+    else if (de === 'veste' && this.p.eu[id]) this.p.mandar({ t: 'tirar', m: id });
+    else if (de === 'rec') this.fazer(id);
+  }
+  largar() {
+    if (this.sel?.de === 'bolsa' && this.p.eu.bolsa[this.sel.id]) this.p.mandar({ t: 'largar', k: this.sel.id });
+  }
+  fazer(i) {
+    const d = PECAS[i] ?? ITENS[i];
+    const nega = (t) => {
+      this.p.som('nega');
+      this.p.aviso(t);
+    };
+    if (!d.receita) return nega(`${d.nome} não se fabrica: ache ou asse.`);
+    const falta = this.#semOficina(d);
+    if (falta) return nega(falta);
+    if (!receitasDe(d).some((r) => temTudo(tudoDe(this.p.eu), r))) return nega(`Falta material para ${d.nome.toLowerCase()}.`);
+    if (PECAS[i]) {
+      this.fechar();
+      this.p.construir(i);
+    } else {
+      const sobra = sobraAoFabricar(this.p.eu, i);
+      this.p.mandar({ t: 'fabricar', i });
+      if (sobra) {
+        this.p.aviso(`Bolsa cheia: ${nomeCom(i, sobra.n).toLowerCase()} no chão, aos seus pés.`, 'forte');
+        // o mundo ainda vai contar a mesma coisa (eventos.js): uma vez basta
+        this.p.hud.dispensar(`Bolsa cheia: ${d.nome} ficou no chão, no seu pé.`);
+      }
+    }
+  }
+
+  // o que falta na oficina, ou null se dá para fazer aqui
+  #semOficina(d) {
+    const q = oficinaDe(d);
+    if (!q || this.perto[q] === 'perto') return null;
+    return this.perto[q] === 'apagada'
+      ? `A ${PECAS[q].nome.toLowerCase()} está apagada: ponha lenha.`
+      : `Chegue perto de ${UMA[q]}.`;
+  }
+
+  desenhar(v) {
+    const eu = v.eu;
+    this.perto = oficinasPerto(v.terreno, eu, OFICINAS, v.tempo);
+    const modo = this.p.controles.modo;
+    const chave = `${this.aba}|${JSON.stringify(this.perto)}|${eu.v}|${eu.skin}|${modo}|${eu.mao?.u && Math.ceil(eu.mao.u)}`;
+    if (this.visto === chave) return;
+    if (this.p.arrastando) return;
+    this.visto = chave;
+    const [nome, , lista] = ABAS[this.aba];
+    this.abas.replaceChildren(
+      ...ABAS.map(([n, ic], k) =>
+        el(
+          'button.aba',
+          {
+            ariaLabel: n,
+            title: n,
+            ariaPressed: String(k === this.aba),
+            'data-foco': `aba:${k}`,
+            onclick: () => this.abrir(k),
+          },
+          imagem(ic),
+        ),
+      ),
+    );
+    const mapa = lista === null;
+    this.esq.hidden = this.dir.hidden = mapa;
+    this.larga.hidden = !mapa;
+    this.#dicas();
+    if (mapa) {
+      this.larga.replaceChildren(el('h1', {}, 'Mapa'), this.#fecha(), this.p.mapa.raiz);
+      return;
+    }
+    const grupos = agrupar(nome, lista);
+    const primeiro = grupos[0][1][0];
+    if (!this.sel) this.sel = { de: 'rec', id: primeiro };
+    // redesenhar não pode levar a lista de volta para o começo
+    const rolado = this.rolado === nome ? this.esq.querySelector('.receitas')?.scrollTop : 0;
+    this.rolado = nome;
+    const receita = (i) => {
+      const d = PECAS[i] ?? ITENS[i];
+      const pode = !this.#semOficina(d) && receitasDe(d).some((r) => temTudo(tudoDe(eu), r));
+      return el(
+        `button.s.receita${pode ? '.pode' : d.receita ? '.nao' : '.pode'}`,
+        {
+          'data-teste': 'receita',
+          'data-foco': `rec:${i}`,
+          ariaLabel: d.nome,
+          title: d.nome,
+          'data-foco-inicial': i === primeiro,
+          onclick: (e) => {
+            // confirmar de novo no que já está escolhido costura
+            if (e.detail === 0 && this.sel?.de === 'rec' && this.sel.id === i) this.fazer(i);
+            else this.#escolher('rec', i);
+          },
+        },
+        imagem(i),
+        el('span.oculto', {}, d.nome),
+      );
+    };
+    const receitas = el(
+      '.receitas',
+      {},
+      grupos.map(([titulo, ids]) => el('.grupo', {}, el('h3', {}, titulo), el('.itens', {}, ids.map(receita)))),
+    );
+    this.esq.replaceChildren(el('h1', {}, nome), this.#comAviso(receitas), (this.ficha = el('.ficha')));
+    receitas.scrollTop = rolado;
+    this.dir.replaceChildren(
+      el('h1', {}, 'Bolsa'),
+      this.#fecha(),
+      el(
+        '.equipado',
+        {},
+        el('.retrato', {}, el('img', { src: retratoBoneco(eu.skin, 256), alt: '' })),
+        el(
+          '.lugares',
+          {},
+          [
+            ['mao', 'Mão', 'machado'],
+            ['corpo', 'Corpo', 'colete'],
+            ['mochila', 'Costas', 'mochila'],
+          ].flatMap(([m, rotulo, marca]) => [
+            el('label', {}, rotulo),
+            espaco(eu[m], { marca, vazio: rotulo, props: { 'data-foco': `veste:${m}`, onclick: () => this.#escolher('veste', m) } }),
+          ]),
+        ),
+      ),
+      el(
+        `.grade${eu.bolsa.length > 20 ? '.enorme' : eu.bolsa.length > 15 ? '.cheia' : ''}`,
+        {},
+        eu.bolsa.map((e, k) => {
+          const q = espaco(e, {
+            props: { 'data-foco': `bolsa:${k}`, 'data-teste': 'bolso', ...this.p.arrasto(k, (tecla) => this.bolso(k, tecla)) },
+          });
+          q.dataset.k = k;
+          return q;
+        }),
+      ),
+    );
+    this.#marcar();
+    this.#ficha();
+  }
+  // a lista cortada mostra que continua: um aviso no pé dela, que também rola
+  #comAviso(receitas) {
+    const mais = el(
+      'button.mais-abaixo',
+      {
+        hidden: true,
+        tabIndex: -1,
+        'data-teste': 'mais-abaixo',
+        onclick: () => receitas.scrollBy({ top: receitas.clientHeight * 0.8, behavior: 'smooth' }),
+      },
+      'Mais abaixo ▼',
+    );
+    const ver = () => (mais.hidden = receitas.scrollHeight - receitas.scrollTop - receitas.clientHeight < 8);
+    receitas.addEventListener('scroll', ver, { passive: true });
+    this.olho?.disconnect();
+    this.olho = new ResizeObserver(ver); // a ficha cresce e a janela muda de tamanho
+    this.olho.observe(receitas);
+    return el('.rolagem', {}, receitas, mais);
+  }
+  #fecha() {
+    return el('button.fecha', { ariaLabel: 'Fechar', 'data-foco': 'fechar', onclick: () => this.fechar() }, icone('fecha'));
+  }
+  #ficha() {
+    if (!this.ficha || !this.sel) return;
+    const { eu, controles } = this.p;
+    const modo = controles.modo;
+    const coisa = this.#coisa();
+    const id = this.sel.de === 'rec' ? this.sel.id : coisa?.i;
+    if (!id) {
+      this.ficha.replaceChildren(el('p.vazia', {}, this.sel.de === 'veste' ? 'Nada aqui.' : 'Bolso vazio.'));
+      return;
+    }
+    const d = this.sel.de === 'rec' ? (PECAS[id] ?? ITENS[id]) : ITENS[id];
+    const cabeca = el(
+      '.det',
+      {},
+      el('.grande-ic', {}, imagem(id)),
+      el(
+        'div',
+        {},
+        el('h2', {}, d.nome, d.rende ? ` (${d.rende})` : ''),
+        el('p', {}, texto(d)),
+        el(
+          'p.stat',
+          {},
+          efeito(d, id).flatMap(([n, q]) => [el('span.par', {}, `${n} `, el('b', {}, q)), ' ']),
+        ),
+      ),
+    );
+    if (this.sel.de !== 'rec') {
+      const acao = (rotulo, a, fn, teste) =>
+        el('button.fazer', { 'data-foco': `acao:${a}`, 'data-teste': teste, onclick: fn }, ...glifo(a, modo), rotulo);
+      this.ficha.replaceChildren(
+        cabeca,
+        el(
+          '.acoes',
+          {},
+          this.sel.de === 'veste'
+            ? acao('Guardar', 'usarSlot', () => this.usar())
+            : [
+                usavel(d) && acao(d.come ? 'Usar' : 'Equipar', 'usarSlot', () => this.usar(), 'usar-item'),
+                acao('Soltar', 'largarSlot', () => this.largar(), 'soltar-item'),
+                coisa.n > 1 &&
+                  el('button.fazer.menorzinho', { 'data-foco': 'acao:dividir',
+                    onclick: () => this.p.mandar({ t: 'dividir', k: this.sel.id }) },
+                    'Dividir'),
+              ],
+        ),
+      );
+      return;
+    }
+    const tem = tudoDe(eu).filter(Boolean);
+    const custo = (receita) =>
+      Object.entries(receita).map(([m, n]) => {
+        const q = contar(tem, m);
+        return el(
+          `.s.custo${q >= n ? '.ok' : '.falta'}`,
+          { title: nomeDe(m), ariaLabel: `${nomeDe(m)}: ${q} de ${n}`, role: 'img' },
+          imagem(m),
+          el('b', {}, `${Math.min(q, 99)}/${n}`),
+        );
+      });
+    const pode = !this.#semOficina(d) && receitasDe(d).some((r) => temTudo(tem, r));
+    this.ficha.replaceChildren(
+      cabeca,
+      this.#oficina(d),
+      el(
+        '.fundo',
+        {},
+        receitasDe(d).flatMap((r, k) => [k > 0 && el('em.ou', {}, 'ou'), ...custo(r)]),
+        d.receita &&
+          el(
+            `button.fazer${pode ? '' : '.nao'}`,
+            { 'data-teste': 'costurar', 'data-foco': 'costurar', ariaDisabled: String(!pode), onclick: () => this.fazer(id) },
+            ...glifo('confirmar', modo === 'teclado' ? 'toque' : modo),
+            verboDe(id),
+          ),
+      ),
+    );
+    if (pode && !PECAS[id] && sobraAoFabricar(eu, id))
+      this.ficha.querySelector('.fundo').before(el('p.cheia', { 'data-teste': 'bolsa-cheia' }, 'Bolsa cheia: vai cair no chão.'));
+  }
+  // onde a receita se faz e se isso está por perto
+  #oficina(d) {
+    if (!d.receita) return el('p.oficina', {}, 'Não se fabrica: ache ou asse.');
+    const q = oficinaDe(d);
+    if (!q) return el('p.oficina', {}, 'Se faz em qualquer lugar.');
+    const como = this.perto[q];
+    const nome = PECAS[q].nome;
+    const fogo = PECAS[q].luz ? ' e acesa' : '';
+    const diz =
+      como === 'perto' ? `${nome}: por perto${fogo}` : como === 'apagada' ? `${nome}: apagada` : `${nome}: nenhuma por perto`;
+    return el(
+      `p.oficina.${como === 'perto' ? 'tem' : 'falta'}`,
+      { 'data-teste': 'oficina' },
+      imagem(q),
+      el('span', {}, q === 'caldeirao' || q === 'varal' ? diz.replace('nenhuma', 'nenhum') : diz),
+    );
+  }
+  #dicas() {
+    const modo = this.p.controles.modo;
+    const par = (a, t) => glifo(a, modo).length && el('span', {}, ...glifo(a, modo), t);
+    if (modo === 'toque') this.dicas.replaceChildren();
+    else if (this.noMapa)
+      this.dicas.replaceChildren(
+        ...[modo === 'controle' && el('span', {}, 'Direito: mover'), modo === 'controle' && el('span', {}, 'LT e RT: aproximar'),
+          modo === 'teclado' && el('span', {}, 'Arraste e use a roda do mouse'), par('voltar', 'Fechar'), par('aba', 'Trocar aba')]
+          .filter(Boolean),
+      );
+    else if (this.pego !== null) this.dicas.replaceChildren(par('confirmar', 'Colocar aqui'), par('voltar', 'Devolver'));
+    else
+      this.dicas.replaceChildren(
+        ...[par('confirmar', 'Escolher'), par('usarSlot', 'Usar'), par('largarSlot', 'Soltar'),
+          par('voltar', 'Fechar'), par('aba', 'Trocar aba')]
+          .filter(Boolean),
+      );
+  }
+}

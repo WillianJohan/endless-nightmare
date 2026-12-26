@@ -1,0 +1,261 @@
+/* Toque: os botões de ação, a alavanca e a construção. Alvos em pixels de verdade, para o dedo. */
+.botoes {
+  display: none;
+}
+.toque .botoes {
+  display: block;
+}
+.acao {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(58, 42, 63, 0.88);
+  color: var(--creme);
+  border: 3px solid var(--k);
+  touch-action: none;
+}
+.botoes .acao .ic {
+  width: 82%;
+  height: 82%;
+}
+.acao small {
+  position: absolute;
+  bottom: -9px;
+  font: 14px Londrina;
+  text-shadow:
+    0 0 3px var(--k),
+    0 1px 0 var(--k);
+  opacity: 1;
+  white-space: nowrap;
+}
+.acao.ativo {
+  filter: brightness(1.4);
+}
+.acao.vazio {
+  opacity: 0.45;
+}
+/* Em arco em volta do golpe, um dedo de distância entre um e outro (pelo menos 18 px). `--x` e `--y` são o centro de cada
+   botão, contados do centro do golpe para a esquerda e para cima; `--d` é o tamanho. */
+.botoes .acao {
+  --d: 60px;
+  width: var(--d);
+  height: var(--d);
+  right: calc(max(20px, env(safe-area-inset-right)) + 43px + var(--x) - var(--d) / 2);
+  bottom: calc(var(--pe, max(18px, env(safe-area-inset-bottom))) + 43px + var(--y) - var(--d) / 2);
+}
+/* a folga entre os botões também responde ao dedo */
+.botoes .acao::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+.botoes .atacar {
+  --d: 86px;
+  --x: 0px;
+  --y: 0px;
+  background: rgba(181, 57, 60, 0.92);
+}
+.botoes .usar {
+  --d: 64px;
+  --x: 106px;
+  --y: -12px;
+}
+.botoes .rolar {
+  --d: 64px;
+  --x: 82px;
+  --y: 70px;
+}
+.botoes .magia {
+  --d: 56px;
+  --x: 4px;
+  --y: 104px;
+}
+.botoes .roda {
+  --d: 48px;
+  --x: 164px;
+  --y: 58px;
+}
+.alavanca {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.alavanca::before,
+.alavanca i {
+  content: '';
+  position: absolute;
+  width: 104px;
+  height: 104px;
+  left: -52px;
+  top: -52px;
+  border-radius: 50%;
+  border: 3px solid var(--creme);
+  opacity: 0.45;
+}
+.alavanca i {
+  width: 46px;
+  height: 46px;
+  left: -23px;
+  top: -23px;
+  background: var(--creme);
+  opacity: 0.6;
+}
+.toque .canto {
+  width: 46px;
+  height: 46px;
+}
+.toque .s kbd,
+.toque .glifo.tecla {
+  display: none;
+}
+/* barra de construção */
+.obra {
+  position: absolute;
+  left: 50%;
+  bottom: 13rem;
+  translate: -50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  z-index: 3;
+}
+.obra .peca {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  white-space: nowrap;
+  background: var(--papel);
+  border: 0.4rem solid var(--k);
+  border-radius: 1.6rem;
+  padding: 0.4rem 1.6rem;
+  font: 2.4rem Londrina;
+}
+.obra .peca .ic {
+  width: 3.8rem;
+  height: 3.8rem;
+}
+.obra .peca span {
+  display: flex;
+  align-items: center;
+}
+.obra .peca em {
+  font-style: normal;
+  color: var(--vermelho);
+}
+.obra .teclas {
+  display: none;
+  gap: 16px;
+}
+.toque .obra .teclas {
+  display: flex;
+}
+.obra .acao {
+  position: static;
+}
+.obra .certo {
+  background: #4d7a34;
+}
+/* onde não cabe, o botão de confirmar se apaga; tocar nele diz o motivo */
+.obra.ruim .certo {
+  background: #5c5560;
+  opacity: 0.6;
+}
+/* tablet: a barra é larga e fica embaixo; os botões sobem para cima dela */
+@media (min-height: 521px) {
+  .toque .botoes {
+    --pe: 18rem;
+  }
+}
+/* celular: a barra sai do caminho do polegar direito e encolhe */
+@media (max-height: 520px) {
+  .toque .cinto {
+    left: 42%;
+    bottom: 6px;
+    padding: 5px 8px;
+    gap: 5px;
+    border-width: 3px;
+  }
+  .toque .cinto .veste {
+    display: none;
+  }
+  .toque .cinto .bolsos {
+    gap: 4px;
+  }
+  .toque .cinto .s {
+    width: 44px;
+    height: 44px;
+    border-width: 3px;
+  }
+  .toque .cinto .sobra {
+    min-width: 46px;
+    height: 44px;
+    border-width: 3px;
+    font-size: 24px;
+  }
+  .toque .cinto .sobra small {
+    font-size: 12px;
+  }
+  /* acima da barra, sem a legenda encostar nela */
+  .toque .obra {
+    inset: 0;
+    translate: none;
+    display: block;
+    pointer-events: none;
+  }
+  .toque .obra[hidden] {
+    display: none;
+  }
+  /* o nome vai para o alto e os botões para o canto do polegar: o meio da tela fica para a peça */
+  .toque .obra .peca {
+    position: absolute;
+    top: 8px;
+    left: 44%;
+    translate: -50%;
+    font-size: 17px;
+    padding: 3px 12px;
+    border-width: 3px;
+    gap: 8px;
+  }
+  .toque .obra .rodape {
+    position: absolute;
+    left: 42%;
+    bottom: 66px;
+    translate: -50%;
+    white-space: nowrap;
+  }
+  .toque .obra .acao {
+    --d: 58px;
+    --x: 0px;
+    --y: 0px;
+    position: absolute;
+    pointer-events: auto;
+    width: var(--d);
+    height: var(--d);
+    right: calc(max(20px, env(safe-area-inset-right)) + 43px + var(--x) - var(--d) / 2);
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 43px + var(--y) - var(--d) / 2);
+  }
+  .toque .obra .certo {
+    --d: 80px;
+  }
+  .toque .obra .acao:nth-child(1) {
+    --x: 98px;
+    --y: -12px;
+  }
+  .toque .obra .acao:nth-child(2) {
+    --x: 72px;
+    --y: 72px;
+  }
+  .toque .coluna {
+    top: 13rem;
+    width: 24rem;
+  }
+  .toque .coluna .objetivos li:nth-child(n + 2) {
+    display: none;
+  }
+}

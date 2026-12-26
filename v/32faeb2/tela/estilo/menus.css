@@ -1,0 +1,292 @@
+/* Começo, escolha do boneco, mundos, pausa, ajustes, pergunta e teclado na tela. */
+#telas {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  overflow: auto;
+  padding: 2rem;
+  background: rgba(23, 12, 30, 0.55);
+}
+#telas.pausa {
+  background: rgba(23, 12, 30, 0.7);
+}
+#telas > * {
+  margin: auto;
+  width: min(56rem, 100%);
+  padding: 2.8rem 3.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.2rem;
+}
+#telas > .larga {
+  width: min(104rem, 100%);
+  flex-direction: row;
+  gap: 3rem;
+}
+.lista {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+.inicio h1 {
+  font-size: 6.4rem;
+}
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  align-items: center;
+}
+.quem {
+  flex: none;
+  width: 27rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding-left: 3rem;
+  border-left: 0.4rem dashed var(--ponto);
+}
+.quem .retrato {
+  width: 21rem;
+  height: 21rem;
+  border: 0.5rem solid var(--k);
+  border-radius: 2.4rem;
+  background: radial-gradient(circle at 50% 45%, #c8dba0 0 42%, #8fb27a 43%);
+}
+.quem .retrato img {
+  width: 100%;
+  height: 100%;
+}
+.quem strong {
+  font: 3.2rem/1 Londrina;
+}
+.quem input {
+  width: 100%;
+  text-align: center;
+}
+input:not([type='checkbox']):not([type='range']) {
+  background: var(--creme);
+  color: #2a1c2e;
+  border: 0.4rem solid var(--k);
+  border-radius: 1.2rem;
+  padding: 0.6rem 1.2rem;
+  min-width: 0;
+  font-size: 2.4rem;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.codigo {
+  font-family: Londrina;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+input.codigo {
+  width: 16rem;
+}
+strong.codigo {
+  font-size: 5.6rem;
+  text-align: center;
+}
+.erro {
+  background: var(--vermelho);
+  color: var(--creme);
+  border-radius: 1rem;
+  padding: 0.6rem 1.2rem;
+}
+.mundos {
+  list-style: none;
+  padding: 0.8rem;
+  margin: 0 -0.8rem;
+  display: grid;
+  gap: 0.8rem;
+  max-height: 22rem;
+  overflow: auto;
+}
+.mundos li {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.mundo {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+  text-align: left;
+  background: var(--bolso);
+  border: 0.4rem solid var(--k) !important;
+  border-radius: 1.4rem;
+  padding: 0.6rem 1.4rem;
+}
+.mundo strong {
+  font: 2.6rem Londrina;
+}
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 1.2rem;
+}
+#telas > .bonecos {
+  width: min(100rem, 100%);
+}
+.boneco {
+  display: grid;
+  justify-items: center;
+  background: var(--bolso);
+  border: 0.4rem solid var(--k) !important;
+  border-radius: 1.6rem;
+  padding: 0.4rem;
+  font: 2.2rem Londrina;
+}
+.boneco img {
+  width: 100%;
+  max-width: 14rem;
+}
+.boneco[aria-pressed='true'] {
+  background: var(--escolha);
+}
+.ajuste {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2rem;
+  min-height: 4rem;
+}
+.ajuste input[type='range'] {
+  width: 22rem;
+  height: 3rem;
+  accent-color: var(--vermelho);
+  border-radius: 1rem;
+}
+.ajuste input[type='checkbox'] {
+  width: 3rem;
+  height: 3rem;
+  accent-color: var(--vermelho);
+}
+.pausa header {
+  padding-right: 5rem;
+}
+.amigos {
+  display: grid;
+  gap: 0.8rem;
+  text-align: center;
+  padding: 1rem 0;
+  border-block: 0.4rem dashed var(--ponto);
+}
+details summary {
+  cursor: pointer;
+  border-radius: 1rem;
+  padding: 0.4rem;
+}
+details dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1.6rem;
+  font-size: 1.8rem;
+  margin-top: 1.4rem; /* o contorno do foco em "Controles" não passa por cima da primeira linha */
+}
+details dt {
+  font-family: Londrina;
+}
+dialog {
+  margin: auto;
+  width: min(46rem, 92vw);
+  padding: 2.8rem 3.2rem;
+}
+dialog::backdrop {
+  background: rgba(23, 12, 30, 0.75);
+}
+dialog .linha {
+  justify-content: flex-end;
+  margin-top: 2rem;
+}
+.tecladotela {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgba(23, 12, 30, 0.8);
+}
+.tecladotela .folha {
+  width: 86rem;
+  padding: 2.6rem 3rem;
+  display: grid;
+  gap: 1.4rem;
+  text-align: center;
+}
+.visor {
+  display: block;
+  min-height: 5.6rem;
+  font: 4rem/1.3 Londrina;
+  letter-spacing: 0.08em;
+  background: var(--creme);
+  color: #2a1c2e;
+  border: 0.4rem solid var(--k);
+  border-radius: 1.2rem;
+  white-space: pre;
+  overflow: hidden;
+}
+.teclas {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 0.8rem;
+}
+.tecladotela .teclas button,
+.tecladotela .larga {
+  min-height: 5.6rem;
+  font: 2.8rem Londrina;
+  background: var(--bolso);
+  border: 0.4rem solid var(--k);
+  border-radius: 1.2rem;
+}
+.tecladotela .acoes {
+  display: flex;
+  justify-content: center;
+  gap: 1.2rem;
+}
+.tecladotela .larga {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0 2rem;
+}
+.tecladotela:not(:has(.focado)) .glifo,
+body:not(.controle) .tecladotela .glifo {
+  display: none;
+}
+@media (max-height: 520px) {
+  #telas {
+    padding: 0.6rem;
+  }
+  #telas > * {
+    padding: 1.6rem 2.4rem;
+    gap: 0.8rem;
+  }
+  .inicio h1 {
+    font-size: 4.4rem;
+  }
+  .quem .retrato {
+    width: 16rem;
+    height: 16rem;
+  }
+}
+@media (max-width: 700px) {
+  #telas > .larga {
+    flex-direction: column;
+  }
+  .galeria {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .quem {
+    width: auto;
+    border: 0;
+    padding: 0;
+  }
+}

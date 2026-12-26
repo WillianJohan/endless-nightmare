@@ -1,0 +1,37 @@
+// Defesa e moradia de pedra e cristal.
+export const FORTES = {
+  muroPedra: { nome: 'Muro de pedra', w: 1, h: 1, vida: 300, banca: true, receita: { pedra: 4 } },
+  portaoReforcado: { nome: 'Portão reforçado', w: 2, h: 1, vida: 350, banca: true, receita: { tora: 4, ferro: 2 }, porta: true },
+  estaca: {
+    nome: 'Estaca',
+    w: 1,
+    h: 1,
+    vida: 60,
+    receita: { graveto: 3, silex: 1 },
+    passa: true,
+    fere: 15,
+    usos: 10,
+    diz: 'Fere o mutante que passa por cima.',
+  },
+  posteCristal: {
+    nome: 'Poste de cristal',
+    w: 1,
+    h: 1,
+    vida: 200,
+    banca: true,
+    receita: { cristal: 2, pedra: 4 },
+    luz: { raio: 7, sempre: true },
+    diz: 'Luz forte que não precisa de combustível.',
+  },
+  casaPedra: {
+    nome: 'Casa de pedra',
+    w: 5,
+    h: 4,
+    vida: 1200,
+    banca: true,
+    receita: { pedra: 40, tora: 20, ferro: 6 },
+    camas: 6,
+    guarda: 40,
+    diz: 'Dormir, renascer e guardar muito.',
+  },
+};
