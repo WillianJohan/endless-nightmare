@@ -1,0 +1,57 @@
+// Modo de teste por endereço: ?teste=1&semente=abc&tempo=452&itens=machado,graveto:20&lugar=120,-40
+// Abre direto um mundo marcado como teste, que nunca é salvo. `tempo` são os segundos do mundo (um dia tem 600; a noite
+// começa aos 450); `itens` é uma lista de nome ou nome:quantidade; `lugar` é x,z em blocos; `gerador=2` abre no mapa novo.
+import { Mundo } from '../nucleo/mundo.js';
+import { ITENS } from '../nucleo/dados/itens.js';
+import { novo } from '../nucleo/bolsa.js';
+import { temGerador } from '../nucleo/gerador.js';
+
+const MAIS_QUE_ISSO = 999; // de um item só
+const LONGE = 1e7;
+const numero = (t, min, max) => {
+  const n = Number(t);
+  return t !== '' && Number.isFinite(n) && n >= min && n <= max ? n : null;
+};
+
+// devolve null se o endereço não pede teste
+export function lerTeste(busca) {
+  const q = new URLSearchParams(busca);
+  if (q.get('teste') !== '1') return null;
+  const erros = [];
+  const semente = (q.get('semente') || 'teste').slice(0, 40);
+  const tempo = q.get('tempo') ? numero(q.get('tempo'), 0, 1e8) : 0;
+  if (tempo === null) erros.push('tempo');
+  const itens = [];
+  for (const parte of (q.get('itens') ?? '').split(',').filter(Boolean)) {
+    const [i, quantos = '1'] = parte.split(':');
+    const n = numero(quantos, 1, MAIS_QUE_ISSO);
+    if (Object.hasOwn(ITENS, i) && n !== null) itens.push([i, Math.floor(n)]);
+    else erros.push(parte);
+  }
+  let lugar = null;
+  if (q.get('lugar')) {
+    const xz = q
+      .get('lugar')
+      .split(',')
+      .map((t) => numero(t, -LONGE, LONGE));
+    if (xz.length === 2 && !xz.includes(null)) lugar = xz;
+    else erros.push('lugar');
+  }
+  const teste = { semente, tempo: tempo ?? 0, itens, lugar, erros };
+  if (q.get('gerador')) {
+    if (temGerador(Number(q.get('gerador')))) teste.gerador = Number(q.get('gerador'));
+    else erros.push('gerador');
+  }
+  return teste;
+}
+
+export function mundoDeTeste({ semente, tempo, itens, lugar, gerador }, quem) {
+  const m = new Mundo({ nome: 'Mundo de teste', semente, tempo, gerador, teste: true });
+  const eu = m.entrar({ ...quem, dono: true });
+  if (lugar) {
+    [eu.x, eu.z] = lugar;
+    m.chunksVivos();
+  }
+  for (const [i, n] of itens) m.dar(eu, novo(i, n));
+  return m;
+}

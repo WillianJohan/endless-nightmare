@@ -1,0 +1,530 @@
+// O que se vê de cada acontecimento da partida. Acontecimento novo: uma entrada em REACOES.
+// Todo evento traz x, z; `c` é a Cena.
+import { PECAS } from '../../nucleo/dados/itens.js';
+import { BICHOS } from '../../nucleo/dados/bichos.js';
+import { F } from './particulas.js';
+import { RASTRO, RODA, AVISO, ONDA } from './efeitos.js';
+import { golpeDe, estiloDe } from './gente.js';
+
+const sorte = (a, b) => a + Math.random() * (b - a);
+const PANOS = [[0.55, 0.38, 0.8], [0.34, 0.22, 0.55], [0.84, 0.19, 0.3], [1, 0.81, 0.24]];
+const ALGODAO = [0.97, 0.93, 0.86];
+
+function fumaca(c, x, z, n, cor = [0.86, 0.76, 0.66], espalha = 0.4, y = 0.3) {
+  c.part.varias(
+    n,
+    () => (
+      {
+        forma: F.fumaca,
+        x: x + sorte(-espalha, espalha),
+        y: y + sorte(0, 0.6),
+        z: z + sorte(-espalha, espalha) * 0.7,
+        vx: sorte(-1.3, 1.3),
+        vz: sorte(-0.9, 0.9),
+        vy: sorte(0.2, 1.4),
+        atrito: 3,
+        tam: sorte(0.35, 0.7),
+        cresce: 1.1,
+        cor,
+        a: 0.75,
+        vida: sorte(0.4, 0.9),
+        rot: sorte(0, 6)
+      }
+    )
+  );
+}
+function lascas(c, x, z, n, cor, y = 0.8, forma = F.retalho, v = 3.5) {
+  c.part.varias(
+    n,
+    () => (
+      {
+        forma,
+        x,
+        y,
+        z,
+        vx: sorte(-v, v) * 0.7,
+        vz: sorte(-v, v) * 0.5,
+        vy: sorte(1.5, 4.5),
+        g: 11,
+        atrito: 0.6,
+        tam: sorte(0.1, 0.22),
+        rot: sorte(0, 6),
+        giro: sorte(-9, 9),
+        cor,
+        vida: sorte(0.6, 1.3),
+        chao: true
+      }
+    )
+  );
+}
+function fagulhas(c, x, z, n, cor, y = 0.7) {
+  c.part.varias(
+    n,
+    () => (
+      {
+        forma: F.bola,
+        x: x + sorte(-0.3, 0.3),
+        y,
+        z: z + sorte(-0.2, 0.2),
+        vx: sorte(-1, 1),
+        vz: sorte(-0.6, 0.6),
+        vy: sorte(0.8, 2.8),
+        atrito: 1.5,
+        tam: sorte(0.06, 0.14),
+        vida: sorte(0.4, 1.1),
+        cor,
+        add: 1
+      }
+    )
+  );
+}
+function brilho(c, x, z, cor, tam = 2.2, y = 0.7) {
+  c.part.criar({ forma: F.halo, x, y, z, tam, cresce: 0.4, a: 0.55, vida: 0.24, cor, add: 1, entra: 0 });
+}
+const corpoDe = (c, id) => c.gente.corpos.get(id);
+
+function numero(c, n, x, z, forte) {
+  const s = String(n);
+  const tam = forte ? 0.95 : 0.66;
+  const R = c.camera.R;
+  [...s].forEach((d, i) => {
+    const o = (i - (s.length - 1) / 2) * tam * 0.46;
+    c.part.criar(
+      {
+        forma: F.num + Number(d),
+        x: x + R.x * o,
+        y: 1.6,
+        z: z + R.z * o,
+        vy: 2.6,
+        g: 6,
+        tam,
+        cresce: -0.2,
+        vida: 0.75,
+        cor: forte ? [1, 0.82, 0.3] : [1, 0.97, 0.9],
+        semLuz: 1,
+        entra: 0
+      }
+    );
+  });
+}
+
+function golpear(c, e) {
+  const estilo = estiloDe(e.arma);
+  const n = Math.min(4, e.n ?? 1);
+  const g = golpeDe(estilo, n);
+  const q = c.gente.gesto(e.j, 'golpe', { n, golpeEstilo: estilo, dir: [Math.cos(e.a), Math.sin(e.a)] });
+  const quem = q ?? { x: e.x, z: e.z };
+  const forte = n >= 3;
+  // o rastro sai quando a batida começa
+  c.depois(g.ant, () => {
+    if (g.arco) c.fx.criar(
+      {
+        modo: RASTRO,
+        x: quem.x,
+        z: quem.z,
+        raio: g.raio,
+        ang: e.a,
+        arco: g.arco,
+        cor: n === 4 ? 0xff9a3c : 0xffd98a,
+        vida: forte ? 0.3 : 0.22,
+        some: 0.45,
+        segue: q
+      }
+    );
+    else if (estilo === 'lanca' || estilo === 'mao' || estilo === 'adaga') {
+      // estocada: riscos retos para a frente
+      for (let i = -1; i <= 1; i++) {
+        const d = g.raio * 0.75;
+        const x = quem.x + Math.cos(e.a) * d - Math.sin(e.a) * i * 0.16;
+        const z = quem.z + Math.sin(e.a) * d + Math.cos(e.a) * i * 0.16;
+        c.part.criar(
+          {
+            forma: F.risco,
+            x,
+            y: 0.65,
+            z,
+            tam: 0.16 - Math.abs(i) * 0.05,
+            alonga: 9,
+            rot: c.anguloNaTela(Math.cos(e.a), 0, Math.sin(e.a)),
+            vida: 0.16,
+            cor: [1, 0.9, 0.62],
+            add: 1,
+            entra: 0
+          }
+        );
+      }
+    }
+    c.luzTemp({ x: quem.x + Math.cos(e.a), z: quem.z + Math.sin(e.a), h: 0.8, r: 3, cor: [1, 0.85, 0.55], i: 0.7 }, 0.14);
+    fumaca(c, quem.x, quem.z, forte ? 4 : 1, undefined, 0.2, 0);
+    if (forte) {
+      c.fx.criar(
+        {
+          modo: ONDA,
+          x: quem.x + Math.cos(e.a) * 1.2,
+          z: quem.z + Math.sin(e.a) * 1.2,
+          raio: n === 4 ? 2.2 : 1.5,
+          cor: 0xffe9c0,
+          vida: 0.28
+        }
+      );
+      c.camera.tremer(n === 4 ? 0.16 : 0.06);
+    }
+  });
+}
+
+function acertar(c, e) {
+  const b = c.bichos.get(e.b);
+  const q = corpoDe(c, e.j);
+  let dx = q ? e.x - q.x : 0.7;
+  let dz = q ? e.z - q.z : 0.3;
+  const d = Math.hypot(dx, dz) || 1;
+  dx /= d;
+  dz /= d;
+  const forte = !!e.forte;
+  if (b) {
+    b.pisca = 0.16;
+    const f = forte ? 9 : 5;
+    b.kx = dx * f;
+    b.kz = dz * f;
+  }
+  if (e.j === c.eu) {
+    c.pausa = Math.max(c.pausa, forte ? 0.1 : 0.06);
+    c.camera.tremer(forte ? 0.16 : 0.08);
+    c.clarao = Math.max(c.clarao, forte ? 0.14 : 0.08);
+  }
+  const x = e.x - dx * 0.3;
+  const z = e.z - dz * 0.3;
+  const part = c.part;
+  part.criar({ forma: F.estrela, x, y: 0.7, z, tam: forte ? 1.6 : 1.2, cresce: -0.5, vida: 0.16, cor: [1, 0.96, 0.85], add: 1, entra: 0 });
+  part.criar({ forma: F.aro, x, y: 0.7, z, tam: 0.4, cresce: 4, vida: 0.2, cor: [1, 0.8, 0.5], add: 1, entra: 0 });
+  part.varias(forte ? 16 : 10, () => {
+    const a = Math.atan2(dz, dx) + sorte(-1.2, 1.2);
+    const v = sorte(3, 9);
+    const sobe = sorte(0.5, 5);
+    return {
+      forma: F.risco,
+      x,
+      y: 0.7,
+      z,
+      vx: Math.cos(a) * v,
+      vz: Math.sin(a) * v,
+      vy: sobe,
+      g: 9,
+      atrito: 4,
+      tam: sorte(0.07, 0.13),
+      alonga: 4.5,
+      rot: c.anguloNaTela(Math.cos(a) * v, sobe, Math.sin(a) * v),
+      vida: sorte(0.16, 0.34),
+      cor: [1, sorte(0.7, 0.95), 0.45],
+      add: 1,
+      entra: 0
+    };
+  });
+  part.varias(
+    forte ? 6 : 3,
+    () => (
+      {
+        forma: F.algodao,
+        x,
+        y: 0.7,
+        z,
+        vx: dx * sorte(1, 4) + sorte(-1, 1),
+        vz: dz * sorte(1, 4) + sorte(-1, 1),
+        vy: sorte(2, 4.5),
+        g: 11,
+        atrito: 1,
+        tam: sorte(0.16, 0.3),
+        giro: sorte(-6, 6),
+        vida: sorte(0.7, 1.3),
+        chao: true
+      }
+    )
+  );
+  if (e.n) numero(c, e.n, x, z, forte);
+}
+
+function abater(c, e) {
+  const part = c.part;
+  c.camera.tremer(e.virou ? 0.18 : 0.08);
+  brilho(c, e.x, e.z, [1, 0.8, 0.95], 2.4);
+  part.criar({ forma: F.aro, x: e.x, y: 0.6, z: e.z, tam: 0.6, cresce: 4, a: 0.7, vida: 0.26, cor: [1, 0.9, 0.85], add: 1, entra: 0 });
+  const grande = (BICHOS[e.tipo]?.raio ?? 0.35) > 0.4 ? 1.4 : 1;
+  if (e.virou)
+    part.varias(26 * grande, (i) => {
+      const a = sorte(0, 6.283);
+      const v = sorte(1.2, 5.5);
+      return {
+        forma: F.retalho,
+        x: e.x,
+        y: 0.7,
+        z: e.z,
+        vx: Math.cos(a) * v,
+        vz: Math.sin(a) * v,
+        vy: sorte(2.5, 7),
+        g: 13,
+        atrito: 0.7,
+        tam: sorte(0.25, 0.55),
+        rot: sorte(0, 6),
+        giro: sorte(-9, 9),
+        cor: PANOS[i % 4],
+        vida: sorte(2, 3.4),
+        chao: true,
+        entra: 0
+      };
+    });
+  part.varias(20 * grande, () => {
+    const a = sorte(0, 6.283);
+    const v = sorte(0.5, 4);
+    return {
+      forma: F.algodao,
+      x: e.x,
+      y: 0.7,
+      z: e.z,
+      vx: Math.cos(a) * v,
+      vz: Math.sin(a) * v,
+      vy: sorte(1.5, 5),
+      g: 6,
+      atrito: 1.8,
+      tam: sorte(0.25, 0.6) * grande,
+      rot: sorte(0, 6),
+      giro: sorte(-4, 4),
+      vida: sorte(1.2, 2.4),
+      cor: ALGODAO,
+      chao: true,
+      entra: 0
+    };
+  });
+  if (e.virou) c.fx.criar({ modo: ONDA, x: e.x, z: e.z, raio: 2.2 * grande, cor: 0xff5a78, vida: 0.4 });
+}
+
+const MAGIA_COR = { agulha: [0x25e6c0, [0.25, 1, 0.82]], novelo: [0xff5a6a, [1, 0.35, 0.42]], remendo: [0xffd36b, [1, 0.83, 0.42]] };
+
+export const REACOES = {
+  golpe: golpear,
+  atirou(c, e) {
+    c.gente.gesto(e.j, 'golpe', { n: 1, golpeEstilo: 'arco', dir: [Math.cos(e.a), Math.sin(e.a)] });
+  },
+  rolou(c, e) {
+    c.gente.gesto(e.j, 'rolar', { dir: [Math.cos(e.a), Math.sin(e.a)] });
+    fumaca(c, e.x, e.z, 7, undefined, 0.3, 0);
+  },
+  magia(c, e) {
+    const [hex, cor] = MAGIA_COR[e.m] ?? MAGIA_COR.agulha;
+    const q = c.gente.gesto(e.j, 'magia', { dir: [Math.cos(e.a ?? 0), Math.sin(e.a ?? 0)] });
+    c.fx.criar({ modo: RODA, x: e.x, z: e.z, raio: 1.5, cor: hex, vida: 0.75, segue: q });
+    c.luzTemp({ x: e.x, z: e.z, h: 0.5, r: 4.2, cor, i: 0.6 }, 0.7);
+    if (e.j === c.eu) c.camera.tremer(0.08);
+  },
+  carregou(c, e) {
+    c.part.criar({ forma: F.aro, x: e.x, y: 0.6, z: e.z, tam: 3, cresce: -0.8, vida: 0.25, cor: [1, 0.8, 0.4], add: 1 });
+  },
+  curou(c, e) {
+    brilho(c, e.x, e.z, [0.5, 1, 0.7], 2.6);
+    fagulhas(c, e.x, e.z, 18, [0.6, 1, 0.75], 0.3);
+  },
+  acertou: acertar,
+  abateu: abater,
+  interrompido(c, e) {
+    const b = c.bichos.get(e.b);
+    if (b) {
+      b.tonto = 0.7;
+      b.preparo = 0;
+    }
+    brilho(c, e.x, e.z, [1, 0.9, 0.5], 1.6);
+    lascas(c, e.x, e.z, 8, [1, 0.88, 0.4], 0.9, F.estrela);
+  },
+  prepara() {},
+  avisa(c, e) {
+    const b = c.bichos.get(e.b);
+    if (!b?.b) return;
+    const f = BICHOS[b.b.tipo]?.avesso ?? {};
+    const area = f.golpe === 'area';
+    const raio = area ? (f.alcance ?? 2.2) : f.golpe === 'cuspe' ? 1.6 : Math.min(3, (f.alcance ?? 1.6) + 0.5);
+    c.fx.criar(
+      {
+        modo: AVISO,
+        x: b.x,
+        z: b.z,
+        raio,
+        ang: b.b.a ?? 0,
+        arco: area ? 6.29 : 1.15,
+        cor: 0xff3550,
+        vida: e.em || 0.6,
+        some: 0.12,
+        chave: e.b
+      }
+    );
+  },
+  mordeu(c, e) {
+    const b = c.bichos.get(e.b);
+    if (b) b.bote = 0.25;
+  },
+  investiu(c, e) {
+    const b = c.bichos.get(e.b);
+    if (b) b.bote = 0.7;
+    fumaca(c, e.x, e.z, 6, undefined, 0.4, 0);
+  },
+  cuspiu(c, e) {
+    const b = c.bichos.get(e.b);
+    if (b) b.bote = 0.2;
+    lascas(c, e.x, e.z, 5, [0.55, 0.9, 0.35], 0.7, F.gota, 2);
+  },
+  pancada(c, e) {
+    const b = c.bichos.get(e.b);
+    if (b) b.bote = 0.35;
+    fumaca(c, e.x, e.z, 18, undefined, 1.8, 0.05);
+    c.fx.criar({ modo: ONDA, x: e.x, z: e.z, raio: 3, cor: 0xffc9a0, vida: 0.42 });
+    c.camera.tremer(0.28);
+  },
+  uivou(c, e) {
+    const b = c.bichos.get(e.b);
+    if (b) b.uivo = 0.9;
+    for (let i = 0; i < 3; i++) c.depois(
+      i * 0.18,
+      () => c.fx.criar({ modo: ONDA, x: e.x, z: e.z, raio: 4.5, cor: 0xb8a4ff, vida: 0.55, a: 0.6 })
+    );
+  },
+  sumiu(c, e) {
+    fumaca(c, e.x, e.z, 10, [0.42, 0.3, 0.62], 0.4);
+  },
+  apareceu(c, e) {
+    const b = c.bichos.get(e.b);
+    if (b) b.nasce = 0.45;
+    fumaca(c, e.x, e.z, 10, [0.42, 0.3, 0.62], 0.4);
+    brilho(c, e.x, e.z, [1, 0.25, 0.35], 2);
+  },
+  virou(c, e) {
+    const b = c.bichos.get(e.b);
+    if (b) b.nasce = 0.45;
+    fumaca(c, e.x, e.z, 12, [0.42, 0.24, 0.62], 0.45);
+    lascas(c, e.x, e.z, 6, [0.84, 0.19, 0.3]);
+  },
+  desvirou(c, e) {
+    const b = c.bichos.get(e.b);
+    if (b) b.nasce = 0.45;
+    fumaca(c, e.x, e.z, 10, [0.95, 0.9, 0.82], 0.45);
+  },
+  roubou(c, e) {
+    fagulhas(c, e.x, e.z, 8, [1, 0.85, 0.4]);
+  },
+  grasnou(c, e) {
+    c.fx.criar({ modo: ONDA, x: e.x, z: e.z, raio: 3, cor: 0xd8d0ff, vida: 0.5, a: 0.5 });
+  },
+  ferido(c, e) {
+    const acido = e.causa === 'acido';
+    const q = corpoDe(c, e.j);
+    if (acido) {
+      if (Math.random() < 0.15) lascas(c, e.x, e.z, 2, [0.55, 0.9, 0.35], 0.3, F.gota, 1.5);
+      return;
+    }
+    if (q && q.anim !== 'rolar') c.gente.gesto(e.j, 'apanhar');
+    if (e.j === c.eu) {
+      c.dor = 1;
+      c.camera.tremer(0.22);
+      c.pausa = Math.max(c.pausa, 0.08);
+    }
+    c.part.criar({ forma: F.estrela, x: e.x, y: 0.9, z: e.z, tam: 1.3, vida: 0.18, cor: [1, 0.4, 0.45], add: 1, entra: 0 });
+    lascas(c, e.x, e.z, 6, ALGODAO, 0.8, F.algodao, 2);
+  },
+  morreu(c, e) {
+    fumaca(c, e.x, e.z, 12, undefined, 0.4);
+    lascas(c, e.x, e.z, 14, ALGODAO, 0.8, F.algodao, 3);
+  },
+  renasceu(c, e) {
+    brilho(c, e.x, e.z, [1, 0.85, 0.55], 3);
+    fumaca(c, e.x, e.z, 10, [0.95, 0.9, 0.82], 0.4);
+  },
+  cortou(c, e) {
+    const q = c.gente.gesto(e.j, 'golpe', { n: 1, golpeEstilo: 'machado', dir: [Math.cos(e.a), Math.sin(e.a)] });
+    c.depois(q ? 0.18 : 0, () => {
+      c.tremerArvore(e.ox, e.oz);
+      lascas(c, e.x, e.z, 7, [0.72, 0.5, 0.32], 0.8);
+      lascas(c, e.x, e.z, 4, [0.5, 0.68, 0.32], 2.6, F.folha, 2);
+    });
+  },
+  tombou(c, e) {
+    lascas(c, e.x, e.z, 26, [0.5, 0.68, 0.32], 2.4, F.folha, 4);
+    lascas(c, e.x, e.z, 10, [0.72, 0.5, 0.32], 0.8);
+    fumaca(c, e.x, e.z, 8, undefined, 0.8, 0);
+    c.camera.tremer(0.1);
+  },
+  pegou(c, e) {
+    c.gente.gesto(e.j, 'usar');
+    fagulhas(c, e.x, e.z, 7, [1, 0.93, 0.65], 0.4);
+  },
+  bateuPeca(c, e) {
+    lascas(c, e.x, e.z, 6, [0.72, 0.5, 0.32], 0.7);
+  },
+  caiu(c, e) {
+    fumaca(c, e.x, e.z, 16, undefined, 1, 0);
+    lascas(c, e.x, e.z, 14, [0.72, 0.5, 0.32], 0.8);
+    c.camera.tremer(0.14);
+  },
+  construiu(c, e) {
+    c.gente.gesto(e.j, 'usar');
+    const d = PECAS[e.tipo];
+    fumaca(c, e.x, e.z, 8 + (d?.w ?? 1) * 3, undefined, (d?.w ?? 1) * 0.5, 0);
+    fagulhas(c, e.x, e.z, 8, [1, 0.9, 0.6]);
+  },
+  desmontou(c, e) {
+    fumaca(c, e.x, e.z, 9, undefined, 0.7, 0);
+    lascas(c, e.x, e.z, 10, [0.72, 0.5, 0.32]);
+  },
+  desfez(c, e) {
+    fumaca(c, e.x, e.z, 3, [0.6, 0.85, 0.5], 0.2, 0.5);
+    lascas(c, e.x, e.z, 3, [0.55, 0.9, 0.35], 0.7, F.gota, 2);
+  },
+  poca(c, e) {
+    lascas(c, e.x, e.z, 8, [0.55, 0.9, 0.35], 0.2, F.gota, 2.5);
+  },
+  estourou(c, e) {
+    const novelo = e.m === 'novelo';
+    const cor = novelo ? [1, 0.4, 0.45] : [0.55, 0.95, 0.4];
+    lascas(c, e.x, e.z, 16, cor, 0.6, novelo ? F.retalho : F.gota, 4);
+    brilho(c, e.x, e.z, cor, (e.r ?? 1.2) * 2);
+    fumaca(c, e.x, e.z, 8, cor, 0.6);
+    c.fx.criar({ modo: ONDA, x: e.x, z: e.z, raio: e.r ?? 1.5, cor: novelo ? 0xff5a6a : 0x9fe25a, vida: 0.36 });
+    c.camera.tremer(0.1);
+  },
+  armou(c, e) {
+    fagulhas(c, e.x, e.z, 5, [1, 0.85, 0.6], 0.2);
+  },
+  portao(c, e) {
+    fumaca(c, e.x, e.z, 3, undefined, 0.4, 0);
+  },
+  abasteceu(c, e) {
+    fagulhas(c, e.x, e.z, 16, [1, 0.62, 0.25], 0.5);
+    brilho(c, e.x, e.z, [1, 0.6, 0.25], 2.4);
+  },
+  assou(c, e) {
+    c.gente.gesto(e.j, 'usar');
+    fagulhas(c, e.x, e.z, 10, [1, 0.62, 0.25], 0.5);
+  },
+  comeu(c, e) {
+    c.gente.gesto(e.j, 'usar');
+    lascas(c, e.x, e.z, 4, [0.9, 0.75, 0.45], 1.1, F.bola, 1.5);
+  },
+  fabricou(c, e) {
+    c.gente.gesto(e.j, 'usar');
+    fagulhas(c, e.x, e.z, 10, [0.6, 0.95, 0.85], 1);
+  },
+  vestiu(c, e) {
+    fumaca(c, e.x, e.z, 4, [0.95, 0.9, 0.82], 0.3, 0.3);
+  },
+  dormiu(c, e) {
+    for (let i = 0; i < 3; i++) c.depois(
+      i * 0.5,
+      () => c.part.criar({ forma: F.zzz, x: e.x + 0.3, y: 1, z: e.z, vx: 0.25, vy: 0.6, tam: 0.35 + i * 0.08, vida: 1.6, semLuz: 1 })
+    );
+  },
+  quebrou(c, e) {
+    lascas(c, e.x, e.z, 8, [0.75, 0.78, 0.82], 0.9);
+  },
+  apagou(c, e) {
+    fumaca(c, e.x, e.z, 6, [0.5, 0.46, 0.55], 0.2, 1);
+  },
+  trouxa(c, e) {
+    fumaca(c, e.x, e.z, 6, [0.95, 0.9, 0.82], 0.3, 0);
+    brilho(c, e.x, e.z, [1, 0.85, 0.55], 2);
+  },
+};

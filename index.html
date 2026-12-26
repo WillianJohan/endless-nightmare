@@ -12,10 +12,16 @@
   <meta property="og:description" content="De dia, floresta e bichinhos. De noite, o mundo vira do avesso.">
   <title>Endless Nightmare</title>
   <link rel="icon" href="icone.svg" type="image/svg+xml">
-  <link rel="modulepreload" href="v/5526679/vendor/three/three.core.js">
-  <link rel="preload" href="v/5526679/arte/fontes/PatrickHand.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="v/5526679/arte/fontes/LondrinaSolid.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="v/5526679/tela/estilo.css">
+  <link rel="modulepreload" href="v/e46afb7/vendor/three/three.core.js">
+  <link rel="preload" href="v/e46afb7/arte/fontes/PatrickHand.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="v/e46afb7/arte/fontes/LondrinaSolid.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- uma folha por tela; a ordem importa: as de baixo ganham das de cima -->
+  <link rel="stylesheet" href="v/e46afb7/tela/estilo/base.css">
+  <link rel="stylesheet" href="v/e46afb7/tela/estilo/menus.css">
+  <link rel="stylesheet" href="v/e46afb7/tela/estilo/painel.css">
+  <link rel="stylesheet" href="v/e46afb7/tela/estilo/janela.css">
+  <link rel="stylesheet" href="v/e46afb7/tela/estilo/toque.css">
+  <link rel="stylesheet" href="v/e46afb7/tela/estilo/avisos-de-tela.css">
 </head>
 <body>
   <canvas id="jogo"></canvas>
@@ -24,6 +30,6 @@
   <div id="telas" hidden></div>
   <p id="faixa" role="status"></p>
   <p id="deitar">Vire o aparelho de lado para jogar</p>
-  <script type="module" src="v/5526679/tela/principal.js"></script>
+  <script type="module" src="v/e46afb7/tela/principal.js"></script>
 </body>
 </html>

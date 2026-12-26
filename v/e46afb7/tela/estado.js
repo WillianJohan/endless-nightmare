@@ -1,0 +1,22 @@
+// O que os módulos da tela dividem. `app` é montado uma vez pelo principal.js; `estado` muda a cada partida.
+export const app = { cena: null, controles: null, painel: null, menu: null };
+export const estado = {
+  partida: null, // Anfitriao ou Visita; null no menu
+  corpo: null, // onde eu estou antes de quem simula confirmar: x, z, a (ângulo do olhar)
+  obra: null, // a peça que se vai construir
+  alvo: null, // com o que dá para mexer aqui perto
+  pausaMenu: false,
+  codigo: null, // da sala aberta
+  desdeSalvo: 0,
+  segura: -1, // há quanto tempo o botão de usar está apertado; -1 solto
+  apertou: null, // id do alvo quando o botão desceu
+  repete: 0,
+  envio: 0,
+  passo: 0, // distância desde o último som de passo
+  travado: null, // id do bicho com a mira travada
+  carga: null, // golpe pesado sendo carregado
+  impulso: null, // passo do golpe ou do rolamento que falta andar: { a, resta, vel }
+  magia: 'agulha', // a escolhida na roda
+  setas: false, // o foco está sendo movido pelas setas
+  pulso: 0, // próxima vibração do escuro chegando
+};

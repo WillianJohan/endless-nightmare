@@ -1,0 +1,189 @@
+/* Toque: os botões de ação, a alavanca e a construção. Alvos em pixels de verdade, para o dedo. */
+.botoes {
+  display: none;
+}
+.toque .botoes {
+  display: block;
+}
+.acao {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(58, 42, 63, 0.88);
+  color: var(--creme);
+  border: 3px solid var(--k);
+  touch-action: none;
+}
+.botoes .acao .ic {
+  width: 70%;
+  height: 70%;
+}
+.acao small {
+  position: absolute;
+  bottom: -9px;
+  font: 14px Londrina;
+  text-shadow:
+    0 0 3px var(--k),
+    0 1px 0 var(--k);
+  opacity: 1;
+  white-space: nowrap;
+}
+.acao.ativo {
+  filter: brightness(1.4);
+}
+.acao.vazio {
+  opacity: 0.45;
+}
+.botoes .atacar {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: 22px;
+  width: 82px;
+  height: 82px;
+  background: rgba(181, 57, 60, 0.92);
+}
+.botoes .usar {
+  right: 108px;
+  bottom: 14px;
+  width: 62px;
+  height: 62px;
+}
+.botoes .rolar {
+  right: 104px;
+  bottom: 86px;
+}
+.botoes .magia {
+  right: 40px;
+  bottom: 114px;
+}
+.botoes .roda {
+  right: 172px;
+  bottom: 68px;
+  width: 46px;
+  height: 46px;
+}
+.alavanca {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.alavanca::before,
+.alavanca i {
+  content: '';
+  position: absolute;
+  width: 104px;
+  height: 104px;
+  left: -52px;
+  top: -52px;
+  border-radius: 50%;
+  border: 3px solid var(--creme);
+  opacity: 0.45;
+}
+.alavanca i {
+  width: 46px;
+  height: 46px;
+  left: -23px;
+  top: -23px;
+  background: var(--creme);
+  opacity: 0.6;
+}
+.toque .canto {
+  width: 46px;
+  height: 46px;
+}
+.toque .s kbd,
+.toque .glifo.tecla {
+  display: none;
+}
+/* barra de construção */
+.obra {
+  position: absolute;
+  left: 50%;
+  bottom: 13rem;
+  translate: -50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  z-index: 3;
+}
+.obra .peca {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  white-space: nowrap;
+  background: var(--papel);
+  border: 0.4rem solid var(--k);
+  border-radius: 1.6rem;
+  padding: 0.4rem 1.6rem;
+  font: 2.4rem Londrina;
+}
+.obra .peca .ic {
+  width: 3.8rem;
+  height: 3.8rem;
+}
+.obra .peca span {
+  display: flex;
+  align-items: center;
+}
+.obra .peca em {
+  font-style: normal;
+  color: var(--vermelho);
+}
+.obra .teclas {
+  display: none;
+  gap: 16px;
+}
+.toque .obra .teclas {
+  display: flex;
+}
+.obra .acao {
+  position: static;
+}
+.obra .certo {
+  background: #4d7a34;
+}
+/* celular: a barra sai do caminho do polegar direito e encolhe */
+@media (max-height: 520px) {
+  .toque .cinto {
+    left: 42%;
+    bottom: 6px;
+    padding: 5px 8px;
+    gap: 5px;
+    border-width: 3px;
+  }
+  .toque .cinto .veste {
+    display: none;
+  }
+  .toque .cinto .bolsos {
+    gap: 4px;
+  }
+  .toque .cinto .s {
+    width: 44px;
+    height: 44px;
+    border-width: 3px;
+  }
+  .toque .cinto .sobra {
+    min-width: 46px;
+    height: 44px;
+    border-width: 3px;
+    font-size: 24px;
+  }
+  .toque .cinto .sobra small {
+    font-size: 12px;
+  }
+  /* acima da barra, sem a legenda encostar nela */
+  .toque .obra {
+    bottom: 80px;
+  }
+  .toque .coluna {
+    top: 13rem;
+    width: 24rem;
+  }
+  .toque .coluna .objetivos li:nth-child(n + 2) {
+    display: none;
+  }
+}

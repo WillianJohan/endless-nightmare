@@ -1,0 +1,150 @@
+// O que um golpe faz num bicho, o desgaste da arma, os tiros que voam e as poças de ácido.
+import { PASSO } from './dados/regras.js';
+import { ITENS } from './dados/itens.js';
+import { BICHOS } from './dados/bichos.js';
+import { ATORDOA, LINHA } from './dados/combate.js';
+import { novo } from './bolsa.js';
+
+export const fichaDe = (b) => BICHOS[b.tipo][b.virou ? 'avesso' : 'dia'];
+
+// `golpe`: nivel 0 comum, 1 terceiro do combo ou magia, 2 pesado; `empurra` em blocos, na direção `a`; `enche` a Linha
+export function ferirBicho(m, b, dano, j, golpe = {}) {
+  if (b.vida <= 0) return;
+  const { nivel = 0, empurra = 0, a, enche = false } = golpe;
+  const forte = nivel > 0;
+  b.vida -= dano;
+  b.dor = 0.25;
+  b.alvo = j?.id ?? b.alvo;
+  b.bravo = 12;
+  if (enche && j) j.linha = Math.min(LINHA.max, j.linha + (forte ? LINHA.forte : LINHA.golpe));
+  m.evento('acertou', b.x, b.z, { b: b.id, n: Math.round(dano), j: j?.id, forte });
+  if (b.vida > 0) {
+    reagir(m, b, j, nivel, empurra, a);
+    return;
+  }
+  const larga = b.virou ? fichaDe(b).larga : BICHOS[b.tipo].larga;
+  for (const [i, n] of Object.entries(larga)) for (let k = 0; k < n; k++) m.largar(novo(i), b.x, b.z, 0.6);
+  if (b.leva) m.largar(b.leva, b.x, b.z, 0.4);
+  b.leva = null;
+  m.evento('abateu', b.x, b.z, { b: b.id, tipo: b.tipo, virou: b.virou });
+  b.morreu = true;
+}
+// empurrão e interrupção, cada bicho segundo o seu peso
+function reagir(m, b, j, nivel, empurra, a) {
+  const especie = BICHOS[b.tipo];
+  if (empurra && a !== undefined) {
+    const d = empurra / especie.peso;
+    b.emp = { x: (Math.cos(a) * d) / 0.15, z: (Math.sin(a) * d) / 0.15, t: 0.15 };
+  }
+  // a tocha, batendo, espanta a nuvem
+  const nuvem = b.virou && especie.avesso.nuvem;
+  if (nuvem && j?.mao?.i === 'tocha') {
+    b.espantado = nuvem.espanta;
+    b.golpe = null;
+    return;
+  }
+  if (nivel < especie.firme || b.imune > 0) return;
+  const dura = nivel === 2 ? ATORDOA.forte : ATORDOA.comum;
+  b.atordoado = Math.max(b.atordoado ?? 0, dura);
+  b.imune = dura + ATORDOA.imune;
+  if (!b.golpe) return;
+  b.golpe = null;
+  b.espera = Math.max(b.espera, 0.5);
+  m.evento('interrompido', b.x, b.z, { b: b.id });
+}
+
+export function gastar(m, j) {
+  if (!j.mao?.u || ITENS[j.mao.i].dura) return;
+  j.mao.u -= 1;
+  if (j.mao.u <= 0) {
+    j.mao = null;
+    m.evento('quebrou', j.x, j.z, { j: j.id });
+  }
+  j.v++;
+}
+
+// só quem está à vista do tiro: sólido alto no meio protege
+const vivosPerto = (m, t, raio) =>
+  [...m.bichos.values()].filter(
+    (b) => !b.sumido && !b.morreu && Math.hypot(b.x - t.x, b.z - t.z) < BICHOS[b.tipo].raio + raio && m.terreno.ve(t, b, m.tempo),
+  );
+
+export function voar(m) {
+  for (const t of m.tiros) {
+    const passo = Math.hypot(t.vx, t.vz) * PASSO;
+    // para no que for alto: só se fere o que está antes dele
+    const livre = m.terreno.linhaLivre(t.x, t.z, t.x + t.vx * PASSO, t.z + t.vz * PASSO, m.tempo);
+    const barrou = livre < 1;
+    t.x += t.vx * PASSO * livre;
+    t.z += t.vz * PASSO * livre;
+    t.resta -= passo;
+    if (t.tipo === 'cuspe') {
+      if (m.terreno.luzForte(t.x, t.z, m.tempo)) {
+        t.fim = true;
+        m.evento('desfez', t.x, t.z);
+        continue;
+      }
+      // quem está no meio do rolamento deixa o cuspe passar
+      const alvo = m.vivos.find(
+        (j) => Math.hypot(j.x - t.x, j.z - t.z) < 0.5 && !m.abrigado(j) && !(j.invencivel > 0) && m.terreno.ve(t, j, m.tempo),
+      );
+      if (alvo) m.ferir(alvo, t.dano, 'bicho');
+      if (alvo || barrou || t.resta <= 0) {
+        t.fim = true;
+        m.pocas.push({ id: m.prox++, x: t.x, z: t.z, r: 0.9, t: 3 });
+        m.evento('poca', t.x, t.z);
+      }
+      continue;
+    }
+    const j = m.jogadores[t.j];
+    const acerta = (b, enche) => ferirBicho(m, b, t.dano, j, { nivel: t.nivel, empurra: t.empurra, a: Math.atan2(t.vz, t.vx), enche });
+    if (t.tipo === 'frasco') {
+      if (!vivosPerto(m, t, 0.3).length && t.resta > 0 && !barrou) continue;
+      t.fim = true;
+      m.evento('estourou', t.x, t.z, { r: t.area });
+      for (const b of vivosPerto(m, t, t.area)) ferirBicho(m, b, t.dano, j, { nivel: 1 });
+      continue;
+    }
+    if (t.tipo === 'novelo') {
+      // rola por cima de todos, uma vez em cada um
+      for (const b of vivosPerto(m, t, t.area)) {
+        if (t.fura.includes(b.id)) continue;
+        t.fura.push(b.id);
+        acerta(b, false);
+      }
+      if (barrou || t.resta <= 0 || m.terreno.solido(t.x, t.z, 0.2, m.tempo)) {
+        t.fim = true;
+        m.evento('estourou', t.x, t.z, { r: t.area, m: t.tipo });
+      }
+      continue;
+    }
+    // flecha e agulha; a flecha do golpe pesado atravessa
+    const bateu = vivosPerto(m, t, 0.3).find((b) => !t.fura?.includes(b.id));
+    const flecha = t.tipo === 'flecha';
+    if (bateu) {
+      acerta(bateu, flecha);
+      if (flecha && ITENS[j?.mao?.i]?.mao?.tiro === 'flecha') gastar(m, j);
+      if (t.fura) t.fura.push(bateu.id);
+      else {
+        if (flecha && m.sorte() < 0.5) m.largar(novo('flecha'), t.x, t.z, 0.2);
+        t.fim = true;
+      }
+    }
+    if (!t.fim && (barrou || t.resta <= 0)) {
+      if (flecha && !t.fura?.length) m.largar(novo('flecha'), t.x, t.z, 0);
+      t.fim = true;
+    }
+  }
+  if (m.tiros.some((t) => t.fim)) m.tiros = m.tiros.filter((t) => !t.fim);
+}
+
+export function corroer(m) {
+  if (!m.pocas.length) return;
+  for (const p of m.pocas) {
+    p.t -= PASSO;
+    for (const j of m.vivos) {
+      if (Math.hypot(j.x - p.x, j.z - p.z) < p.r && !m.abrigado(j) && m.terreno.ve(p, j, m.tempo)) m.ferir(j, 4 * PASSO, 'acido');
+    }
+  }
+  m.pocas = m.pocas.filter((p) => p.t > 0);
+}
