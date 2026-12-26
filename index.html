@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#17121a">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com">
+  <meta name="description" content="Sobreviva num mundo infinito que vira do avesso toda noite. Sozinho ou com amigos, no navegador.">
+  <meta property="og:title" content="Endless Nightmare">
+  <meta property="og:description" content="De dia, floresta e bichinhos. De noite, o mundo vira do avesso.">
+  <title>Endless Nightmare</title>
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="modulepreload" href="v/5526679/vendor/three/three.core.js">
+  <link rel="preload" href="v/5526679/arte/fontes/PatrickHand.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="v/5526679/arte/fontes/LondrinaSolid.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="v/5526679/tela/estilo.css">
+</head>
+<body>
+  <canvas id="jogo"></canvas>
+  <p id="carga" role="status">Desenhando o mundo…</p>
+  <div id="painel" hidden></div>
+  <div id="telas" hidden></div>
+  <p id="faixa" role="status"></p>
+  <p id="deitar">Vire o aparelho de lado para jogar</p>
+  <script type="module" src="v/5526679/tela/principal.js"></script>
+</body>
+</html>
