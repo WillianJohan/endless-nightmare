@@ -1,0 +1,538 @@
+// Telas fora do jogo: começo, escolha do boneco, mundos, entrar com amigo, pausa, ajustes e perguntas.
+import { el } from './base.js';
+import { foco } from './foco.js';
+import { retratoBoneco } from './arte/boneco.js';
+import { fecharTeclado } from './teclado.js';
+import { SKINS, NOMES_SKIN, skinValida } from '../../nucleo/dados/skins.js';
+import { efeitosPadrao, prefs, tamanhoPadrao } from '../salvar.js';
+
+const CONTROLES = {
+  teclado: [
+    ['Andar', 'WASD ou setas'],
+    ['Dash', 'espaço ou Shift; segure para correr'],
+    ['Golpe', 'J ou clique; segure para o pesado'],
+    ['Pesado e magia', 'K e L'],
+    ['Pegar, cortar, usar', 'E (segure para desmontar)'],
+    ['Roda de armas', 'segure Q e aponte com a direção'],
+    ['Usar item', '1 a 9 e 0; V mostra os outros'],
+    ['Livro e mapa', 'Tab ou C, e M. Dentro: setas e J'],
+    ['Construir', 'J põe, setas afastam, R vira'],
+    ['Modo construção', 'B liga e desliga; arraste o que já está de pé, ou escolha embaixo'],
+    ['Travar a mira', 'T ou botão do meio'],
+    ['Câmera', 'Z e X giram, G inclina; ou arraste com o botão direito'],
+    ['Aproximar e afastar', 'roda do mouse, ou + e −'],
+  ],
+  controle: [
+    ['Andar', 'analógico esquerdo'],
+    ['Câmera', 'analógico direito: os lados giram, cima e baixo aproximam; aperte ele para inclinar'],
+    ['Pegar e usar', 'A (segure para desmontar)'],
+    ['Dash', 'B; segure para correr'],
+    ['Golpe e pesado', 'X, e segure Y'],
+    ['Travar a mira e magia', 'LT e RT'],
+    ['Roda de armas', 'segure LB'],
+    ['Usar o escolhido na barra', 'direcional e RB'],
+    ['Livro e mapa', 'View'],
+    ['Modo construção', 'aperte o analógico esquerdo'],
+    ['Pausa', 'Menu'],
+  ],
+  toque: [
+    ['Andar', 'arraste o lado esquerdo'],
+    ['Girar e inclinar a câmera', 'arraste o lado direito para os lados, e para cima ou para baixo'],
+    ['Aproximar e afastar', 'pinça com dois dedos, ou o botão da lupa'],
+    ['Golpe pesado', 'segure o botão de golpe'],
+    ['Correr', 'segure o botão do dash'],
+    ['Ficha do item', 'segure o item na barra'],
+    ['Modo construção', 'botão do martelo; arraste a construção com o dedo'],
+  ],
+};
+
+const quandoFoi = (t) => {
+  const d = new Date(t);
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? `hoje às ${hora}` : `em ${d.toLocaleDateString('pt-BR')} às ${hora}`;
+};
+// o que cada botão faz só aparece aqui com o nome que está escrito no controle
+const NOMES_PAD = { CIMA: 'direcional ↑', BAIXO: 'direcional ↓', ESQ: 'direcional ←', DIR: 'direcional →', VIEW: 'View', MENU: 'Menu' };
+
+export class Menu {
+  constructor(raiz, acoes) {
+    this.raiz = raiz;
+    this.a = acoes;
+    this.aoVoltar = null;
+  }
+  fechar() {
+    fecharTeclado();
+    this.raiz.replaceChildren();
+    this.raiz.hidden = true;
+    this.tela = null;
+    this.aoVoltar = null;
+    foco.esquecer();
+  }
+  // o botão B e o Esc
+  voltar() {
+    this.aoVoltar?.();
+  }
+  #abrir(nome, aoVoltar, ...filhos) {
+    fecharTeclado();
+    foco.esquecer();
+    this.tela = nome;
+    this.aoVoltar = aoVoltar;
+    this.raiz.hidden = false;
+    this.raiz.className = `rola ${nome}`;
+    this.raiz.replaceChildren(...filhos.filter(Boolean));
+  }
+  #botao(rotulo, fn, { classe = 'menor', nome, inicial = false, teste, tipo } = {}) {
+    return el(
+      `button.${classe}`,
+      { onclick: fn, type: tipo, 'data-foco': nome ?? rotulo, 'data-foco-inicial': inicial, 'data-teste': teste },
+      rotulo,
+    );
+  }
+  // o título, em cima da cena: a segunda palavra vira do avesso junto com o mundo
+  #titulo() {
+    const letras = (t) => [...t].map((l, i) => el('i', { ariaHidden: 'true', style: { '--n': i } }, l));
+    return el('h1.titulo', { ariaLabel: 'Endless Nightmare' }, el('span', {}, letras('Endless')), el('span', {}, letras('Nightmare')));
+  }
+  // o nome e a troca do boneco; quem aparece é o próprio boneco, sentado na fogueira
+  #quem(volta) {
+    const skin = skinValida(prefs.get('skin'));
+    const nome = el('input', {
+      id: 'nome',
+      maxLength: 14,
+      value: prefs.get('nome'),
+      placeholder: 'Seu nome',
+      autocomplete: 'off',
+      'data-rotulo': 'Seu nome',
+      oninput: () => prefs.set('nome', nome.value.trim()),
+    });
+    return el(
+      '.quem.papel',
+      {},
+      el('img', { src: retratoBoneco(skin, 180), alt: NOMES_SKIN[skin], 'data-teste': 'meu-boneco' }),
+      el('label.oculto', { htmlFor: 'nome' }, 'Seu nome'),
+      nome,
+      this.#botao('Trocar boneco', () => this.skins(volta), { classe: 'mostarda', teste: 'trocar-boneco' }),
+    );
+  }
+  skins(volta) {
+    const atual = skinValida(prefs.get('skin'));
+    this.#abrir(
+      'meio',
+      volta,
+      el(
+        '.folha.papel.bonecos',
+        {},
+        el('h2', {}, 'Quem é você?'),
+        el(
+          '.galeria',
+          {},
+          SKINS.map((s, i) =>
+            el(
+              'button.boneco',
+              {
+                'data-teste': `skin-${s}`,
+                'data-foco': `skin:${s}`,
+                'data-foco-inicial': s === atual,
+                ariaPressed: String(s === atual),
+                onclick: () => {
+                  prefs.set('skin', s);
+                  prefs.set('cor', i % 6); // a cena de hoje só distingue as pessoas pela cor da roupa
+                  volta();
+                },
+              },
+              el('img', { src: retratoBoneco(s, 180), alt: '' }),
+              el('span', {}, NOMES_SKIN[s]),
+            ),
+          ),
+        ),
+        el(
+          '.linha',
+          {},
+          el('small', {}, 'Só muda a cara: todos têm a mesma força, vida e velocidade.'),
+          this.#botao('Voltar', volta, { classe: 'mostarda' }),
+        ),
+      ),
+    );
+  }
+  async #guardados() {
+    try {
+      return { mundos: await this.a.mundos() };
+    } catch {
+      return { mundos: [], falha: 'Este navegador não está deixando guardar mundos. Dá para jogar com um amigo, mas não para criar.' };
+    }
+  }
+  async inicio(erro) {
+    const { mundos, falha } = await this.#guardados();
+    const [ultimo] = mundos;
+    const texto = erro ?? falha;
+    this.#abrir(
+      'inicio',
+      null,
+      el(
+        '.abertura',
+        {},
+        this.#titulo(),
+        texto && el('p.erro', { 'data-teste': 'erro', role: 'alert' }, texto),
+        el(
+          'nav',
+          {},
+          ultimo
+            ? el(
+                'button.grande.continuar',
+                { 'data-teste': 'mundo', 'data-foco': `mundo:${ultimo.id}`, 'data-foco-inicial': true, onclick: () => this.a.jogar(ultimo.id) },
+                el('strong', {}, 'Continuar'),
+                el('span', {}, `${ultimo.nome} · Dia ${ultimo.dia}`),
+              )
+            : this.#botao('Criar mundo', () => this.criar(0), { classe: 'grande', inicial: true }),
+          this.#botao('Mundos', () => this.mundos(), { classe: 'mostarda' }),
+          this.#botao('Jogar com amigo', () => this.amigo(), { classe: 'mostarda' }),
+          this.#botao('Ajustes', () => this.ajustes(() => this.inicio()), { classe: 'mostarda' }),
+        ),
+      ),
+      this.#quem(() => this.inicio()),
+    );
+  }
+  // todos os mundos guardados: jogar, criar, baixar, apagar e restaurar
+  async mundos() {
+    const { mundos, falha } = await this.#guardados();
+    const cartao = (m, i) =>
+      el(
+        'li',
+        {},
+        el(
+          'button.mundo',
+          { 'data-teste': 'mundo', 'data-foco': `mundo:${m.id}`, 'data-foco-inicial': i === 0, onclick: () => this.a.jogar(m.id) },
+          el('strong', {}, m.nome),
+          el('span', {}, `Dia ${m.dia} · salvo ${quandoFoi(m.quando)}`),
+        ),
+        this.#botao('Baixar', () => this.a.baixar(m.id), { nome: `baixar:${m.id}` }),
+        this.#botao('Apagar', () => this.perguntar(`Apagar "${m.nome}"? Não dá para desfazer.`, 'Apagar', () => this.a.apagar(m.id)), {
+          nome: `apagar:${m.id}`,
+        }),
+      );
+    const arquivo = el('input', {
+      type: 'file',
+      accept: '.json,application/json',
+      hidden: true,
+      onchange: () => arquivo.files[0] && this.a.restaurar(arquivo.files[0]),
+    });
+    const volta = () => this.inicio();
+    this.#abrir(
+      'meio',
+      volta,
+      el(
+        '.folha.papel.guardados',
+        {},
+        el('h2', {}, 'Seus mundos'),
+        falha && el('p.erro', { role: 'alert' }, falha),
+        mundos.length ? el('ul.mundos', {}, mundos.map(cartao)) : el('p', {}, 'Nenhum mundo ainda.'),
+        mundos.length > 0 && el('small', {}, 'Os mundos ficam neste navegador. Limpar os dados dele apaga tudo: baixe uma cópia.'),
+        el(
+          '.linha',
+          {},
+          this.#botao('Criar mundo', () => this.criar(mundos.length, () => this.mundos()), { classe: 'grande', inicial: !mundos.length }),
+          this.#botao('Restaurar arquivo', () => arquivo.click(), { classe: 'mostarda' }),
+          this.#botao('Voltar', volta),
+          arquivo,
+        ),
+      ),
+    );
+  }
+  amigo() {
+    const codigo = el('input.codigo', {
+      id: 'codigo',
+      maxLength: 5,
+      placeholder: 'ABCDE',
+      autocomplete: 'off',
+      autocapitalize: 'characters',
+      spellcheck: false,
+      'data-rotulo': 'Código da sala',
+      onpronto: () => codigo.value.length === 5 && this.a.entrar(codigo.value),
+    });
+    const volta = () => this.inicio();
+    this.#abrir(
+      'meio',
+      volta,
+      el(
+        'form.folha.papel',
+        {
+          onsubmit: (e) => {
+            e.preventDefault();
+            this.a.entrar(codigo.value);
+          },
+        },
+        el('h2', {}, 'Mundo de um amigo'),
+        el('label', { htmlFor: 'codigo' }, 'Digite o código que aparece na pausa de quem criou o mundo.'),
+        codigo,
+        el('.linha', {}, this.#botao('Entrar', null, { classe: 'grande', tipo: 'submit', inicial: true }), this.#botao('Voltar', volta)),
+      ),
+    );
+  }
+  criar(n, volta = () => this.inicio()) {
+    const campo = (id, rotulo, props) => el('input', { id, autocomplete: 'off', 'data-rotulo': rotulo, ...props });
+    const nome = campo('mnome', 'Nome do mundo', { maxLength: 24, value: `Mundo ${n + 1}` });
+    const semente = campo('msem', 'Semente', { maxLength: 40, placeholder: 'em branco: sorteada' });
+    this.#abrir(
+      'meio',
+      volta,
+      el(
+        'form.folha.papel',
+        {
+          onsubmit: (e) => {
+            e.preventDefault();
+            this.a.criar(nome.value.trim() || 'Mundo', semente.value.trim());
+          },
+        },
+        el('h2', {}, 'Criar mundo'),
+        el('label', { htmlFor: 'mnome' }, 'Nome'),
+        nome,
+        el('label', { htmlFor: 'msem' }, 'Semente'),
+        semente,
+        el('small', {}, 'A mesma semente dá sempre o mesmo mundo.'),
+        el(
+          '.linha',
+          {},
+          this.#botao('Começar', null, { classe: 'grande', tipo: 'submit', inicial: true }),
+          this.#botao('Voltar', volta),
+        ),
+      ),
+    );
+    nome.select();
+  }
+  convite(codigo) {
+    // chegou por um link
+    const outro = () => {
+      this.a.limparLink();
+      this.inicio();
+    };
+    this.#abrir(
+      'inicio',
+      outro,
+      el(
+        '.abertura',
+        {},
+        this.#titulo(),
+        el('p.chamado', {}, 'Um amigo te chamou para o mundo dele.'),
+        el(
+          'nav',
+          {},
+          this.#botao('Entrar no mundo', () => this.a.entrar(codigo), { classe: 'grande', inicial: true }),
+          this.#botao('Outro mundo', outro, { classe: 'mostarda' }),
+        ),
+      ),
+      this.#quem(() => this.convite(codigo)),
+    );
+  }
+  esperando(texto, cancelar) {
+    this.#abrir(
+      'meio',
+      cancelar ?? null,
+      el('.folha.papel', { role: 'status' }, el('h2', {}, texto), cancelar && this.#botao('Cancelar', cancelar)),
+    );
+  }
+  // quem criou o mundo foi embora no meio do jogo
+  saiu(texto) {
+    const volta = () => this.inicio();
+    this.#abrir(
+      'meio',
+      volta,
+      el(
+        '.folha.papel',
+        { role: 'alert', 'data-teste': 'saiu' },
+        el('h2', { 'data-teste': 'erro' }, 'Quem criou o mundo saiu'),
+        el('p', {}, texto),
+        this.#botao('Voltar ao menu', volta, { classe: 'grande', inicial: true }),
+      ),
+    );
+  }
+  // mostra ao vivo o que o navegador recebe do controle e, sem nada, o que fazer
+  controle(volta) {
+    const estado = el('div', { 'data-teste': 'estado-controle', role: 'status' });
+    this.#abrir(
+      'meio',
+      volta,
+      el('.folha.papel', {}, el('h2', {}, 'Controle'), estado, this.#botao('Voltar', volta, { classe: 'grande', inicial: true })),
+    );
+    const linux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+    const comando = (app) => el('code', {}, `flatpak override --user --filesystem=/run/udev:ro ${app}`);
+    let antes = null;
+    const olha = () => {
+      if (!estado.isConnected) return;
+      requestAnimationFrame(olha);
+      const p = this.a.retratoControle();
+      const agora = p
+        ? [p.nome, p.botoes.map((b) => NOMES_PAD[b] ?? b).join(', '), p.eixos.map((v) => (Math.abs(v) < 0.1 ? 0 : v).toFixed(1)).join('  ')]
+        : null;
+      if (antes !== null && String(agora) === antes) return;
+      antes = String(agora);
+      estado.replaceChildren(
+        ...(agora
+          ? [
+              el('p', {}, el('strong', {}, 'O navegador está vendo o controle.')),
+              el('p', {}, agora[0]),
+              el('p', {}, `Botões: ${agora[1] || 'aperte um para testar'}`),
+              el('p', {}, `Analógicos: ${agora[2]}`),
+            ]
+          : [
+              el('p', {}, el('strong', {}, 'Aperte um botão do controle agora.')),
+              el('p', {}, 'O navegador só mostra o controle ao jogo depois do primeiro aperto. Se nada mudar aqui:'),
+              el(
+                'ul',
+                {},
+                el('li', {}, 'Feche a Steam: aberta, ela pode tomar o controle para si.'),
+                linux && el('li', {}, 'Navegador instalado por Flatpak (Bazaar, Loja) não enxerga controles. Rode no terminal e abra o navegador de novo:',
+                  comando(/Firefox/.test(navigator.userAgent) ? 'org.mozilla.firefox' : /Edg/.test(navigator.userAgent) ? 'com.microsoft.Edge' : 'com.google.Chrome')),
+                el('li', {}, 'Desligue e ligue o controle, ou troque o cabo ou a conexão, e recarregue a página.'),
+              ),
+            ]),
+      );
+    };
+    olha();
+  }
+  ajustes(volta) {
+    const caixa = (id, rotulo, chave, padrao, depois) => {
+      const c = el('input', {
+        id,
+        type: 'checkbox',
+        checked: prefs.get(chave) ?? padrao,
+        'data-foco': id,
+        onchange: () => {
+          prefs.set(chave, c.checked);
+          depois();
+        },
+      });
+      return el('label.ajuste', { htmlFor: id }, el('span', {}, rotulo), c);
+    };
+    const faixa = (id, rotulo, chave, padrao, min, max, passo, depois) => {
+      const c = el('input', {
+        id,
+        type: 'range',
+        min,
+        max,
+        step: passo,
+        value: prefs.get(chave) ?? padrao,
+        'data-foco': id,
+        oninput: () => {
+          prefs.set(chave, Number(c.value));
+          depois();
+        },
+      });
+      return el('label.ajuste', { htmlFor: id }, el('span', {}, rotulo), c);
+    };
+    const som = () => this.a.volume();
+    const entrada = () => this.a.ajustes();
+    this.#abrir(
+      'meio',
+      volta,
+      el(
+        '.folha.papel.ajustes',
+        {},
+        el('h2', {}, 'Ajustes'),
+        faixa('vol', 'Volume', 'volume', 0.7, 0, 1, 0.05, () => {
+          prefs.set('mudo', false);
+          const mudo = this.raiz.querySelector('#mudo');
+          if (mudo) mudo.checked = false;
+          som();
+        }),
+        caixa('mudo', 'Mudo', 'mudo', false, som),
+        faixa('tamanho', 'Tamanho da interface', 'tamanho', tamanhoPadrao(), 0.5, 1.1, 0.05, entrada),
+        faixa('efeitos', 'Tremida e efeitos de tela', 'efeitos', efeitosPadrao(), 0, 1, 0.1, entrada),
+        faixa('inclina', 'Câmera: de cima até mais deitada', 'inclina', 0, 0, 1, 0.05, entrada),
+        caixa('minimapa', 'Minimapa', 'minimapa', true, entrada),
+        caixa('vibra', 'Vibração', 'vibra', true, entrada),
+        faixa('zona', 'Zona morta dos analógicos', 'zona', 1, 0.5, 1.8, 0.1, entrada),
+        caixa('inverter', 'Trocar A e B de lugar', 'inverterAB', false, entrada),
+        this.#botao('Testar controle', () => this.controle(() => this.ajustes(volta)), { classe: 'mostarda', teste: 'testar-controle' }),
+        el(
+          '.linha',
+          {},
+          this.#botao('Voltar', volta, { classe: 'grande', inicial: true }),
+          document.fullscreenEnabled &&
+            this.#botao('Tela cheia', () => {
+              const vai = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+              vai?.catch?.(() => {});
+            }),
+        ),
+      ),
+    );
+  }
+  // os comandos do aparelho em uso
+  comandos(volta) {
+    this.#abrir(
+      'meio',
+      volta,
+      el(
+        '.folha.papel.comandos',
+        {},
+        el('header', {}, el('h2', {}, 'Controles'), this.#botao('Voltar', volta, { classe: 'mostarda', inicial: true })),
+        el('dl', {}, CONTROLES[this.a.modo()].map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b)))),
+      ),
+    );
+  }
+  pausa(dados) {
+    const { visita, codigo, nome, dia, teste, aviso, salva } = dados;
+    const volta = () => this.pausa(dados);
+    const guarda = !visita && !teste;
+    const copiar = async (e) => {
+      const b = e.currentTarget;
+      b.textContent = (await this.a.copiarLink()) ? 'Link copiado' : 'Não deu: passe o código';
+    };
+    const mostarda = { classe: 'mostarda' };
+    this.#abrir(
+      'meio pausa',
+      () => this.a.voltar(),
+      el(
+        '.folha.papel',
+        {},
+        el('header', {}, el('h2', {}, nome), el('span', {}, `Dia ${dia}`)),
+        aviso && el('p.erro', { role: 'alert' }, aviso),
+        this.#botao('Continuar', () => this.a.voltar(), { classe: 'grande', inicial: true }),
+        codigo &&
+          el(
+            'section.amigos',
+            {},
+            el('span', {}, 'Código da sala'),
+            el('strong.codigo', { 'data-teste': 'codigo' }, codigo),
+            this.#botao('Copiar link', copiar, mostarda),
+          ),
+        el(
+          '.pares',
+          {},
+          !visita && !codigo && this.#botao('Chamar amigos', () => this.a.abrirSala(), mostarda),
+          this.#botao('Ajustes', () => this.ajustes(volta), mostarda),
+          this.#botao('Controles', () => this.comandos(volta), mostarda),
+          guarda && this.#botao('Baixar mundo', () => this.a.baixar(), mostarda),
+          this.#botao(guarda ? 'Salvar e sair' : 'Sair', () => this.a.sair(), { classe: 'mostarda.sair' }),
+        ),
+        codigo
+          ? el('small', {}, 'O mundo fica aberto enquanto você estiver nele. Trocar de aba pausa para todos.')
+          : guarda && el('small', { 'data-teste': 'salva-sozinho' }, `O jogo salva sozinho a cada ${salva} segundos, neste navegador.`),
+      ),
+    );
+  }
+  perguntar(texto, sim, faz, nao = null) {
+    const antes = foco.nome;
+    const d = el(
+      'dialog.papel',
+      {
+        onclose: () => {
+          d.remove();
+          foco.esquecer();
+          foco.nome = antes;
+          if (d.returnValue === 'sim') faz();
+          else nao?.();
+        },
+      },
+      el('p', {}, texto),
+      el(
+        'form.linha',
+        { method: 'dialog' },
+        el('button.grande', { type: 'submit', value: 'sim', 'data-foco': 'sim' }, sim),
+        el('button.menor', { type: 'submit', value: 'nao', 'data-foco': 'nao', 'data-foco-inicial': true }, 'Cancelar'),
+      ),
+    );
+    document.body.append(d);
+    foco.esquecer();
+    d.showModal();
+  }
+}
