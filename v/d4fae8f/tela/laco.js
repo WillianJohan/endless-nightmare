@@ -1,0 +1,151 @@
+// O laço de cada quadro: andar, atacar, usar, simular, desenhar e salvar de tempos em tempos.
+import { GENTE } from '../nucleo/dados/regras.js';
+import { PECAS } from '../nucleo/dados/itens.js';
+import { distPeca } from '../nucleo/terreno.js';
+import { foco } from './interface/foco.js';
+import { criarObjetivos } from './interface/objetivos.js';
+import { andarImpulso, carga, largarCarga, lutar, travado } from './luta.js';
+import { PESADO } from '../nucleo/dados/combate.js';
+import { semVaga } from '../nucleo/comandos.js';
+import { atualizarPerigo } from './perigo.js';
+import { fogosAcabando, mostrarFogos } from './avisoFogo.js';
+import * as som from './som.js';
+import { app, estado } from './estado.js';
+import { acharAlvo, segurarUso } from './alvo.js';
+import { mirarObra } from './obra.js';
+import { salvarJa } from './partida.js';
+import { vitrine } from './vitrine.js';
+
+let antes = performance.now();
+let conta = 0;
+let desde = antes;
+const objetivos = criarObjetivos();
+let vagas = { de: null, v: null, lista: [] };
+// o que se pode fabricar mas não cabe: vai em `eu.semVaga` para a interface; só se refaz quando a bolsa muda
+function faltaVaga(eu) {
+  if (vagas.de !== eu.bolsa || vagas.v !== eu.v) vagas = { de: eu.bolsa, v: eu.v, lista: semVaga(eu) };
+  return vagas.lista;
+}
+export function quadro(agora) {
+  const { cena, controles, painel } = app;
+  requestAnimationFrame(quadro);
+  const dt = Math.max(0, Math.min(0.1, (agora - antes) / 1000));
+  antes = agora; // o primeiro quadro pode vir com hora de antes da página
+  if (document.hidden) return;
+  controles.atualizar(dt);
+  foco.atualizar(controles.modo === 'controle' || estado.setas);
+  conta++;
+  if (agora - desde > 2000) {
+    cena.ajustar((conta * 1000) / (agora - desde));
+    conta = 0;
+    desde = agora;
+  }
+  if (!estado.partida) {
+    atualizarPerigo(dt);
+    mostrarFogos([], cena);
+    cena.atualizar(vitrine(), dt);
+    som.ambiente(dt, { noite: 0.6, fogo: 0.7 });
+    return;
+  }
+  const p = estado.partida;
+  const { corpo } = estado;
+  let { eu } = p;
+  // quem simula mandou para outro lugar: renasceu ou o passo não valeu
+  if (corpo.salto !== (eu.salto ?? 0) || corpo.corrige !== (eu.corrige ?? 0)) {
+    corpo.x = eu.x;
+    corpo.z = eu.z;
+    corpo.salto = eu.salto ?? 0;
+    corpo.corrige = eu.corrige ?? 0;
+    estado.impulso = null;
+  }
+  if (eu.morto) estado.impulso = null;
+  p.ler?.(painel.lendo); // sozinho, ler o livro, o mapa ou um baú para o mundo
+  const ativo = !p.pausado && !p.lendo && !p.semSinal && !eu.morto && !estado.pausaMenu;
+  let andou = false;
+  if (ativo) {
+    // o que os controles dão é direção na tela; o mundo gira junto com a câmera
+    const [sx, sy] = controles.ler().andar;
+    const t = cena.angulo;
+    const dx = sx * Math.cos(t) + sy * Math.sin(t);
+    const dz = -sx * Math.sin(t) + sy * Math.cos(t);
+    const x = corpo.x;
+    const z = corpo.z;
+    // o golpe e o rolamento tomam o lugar do passo comum enquanto duram
+    const impulso = andarImpulso(dt);
+    if (!impulso && (dx || dz)) {
+      const vel = GENTE.vel * (estado.carga?.mandou ? PESADO.anda : 1);
+      p.terreno.mover(corpo, dx * vel * dt, dz * vel * dt, GENTE.raio, p.tempo);
+      corpo.a = Math.atan2(dz, dx);
+    }
+    andou = Math.hypot(corpo.x - x, corpo.z - z) > 1e-4;
+    if (!impulso && andou && (estado.passo += Math.hypot(corpo.x - x, corpo.z - z)) > 1.1) {
+      estado.passo = 0;
+      som.tocar('passo');
+    }
+    estado.envio += dt;
+    if (estado.envio > 0.045 || !p.visita) {
+      if (andou || corpo.pendente || corpo.giro !== corpo.a) {
+        p.mandar({ t: 'andar', x: corpo.x, z: corpo.z, a: corpo.a, s: corpo.salto });
+        corpo.pendente = false;
+        corpo.giro = corpo.a;
+      }
+      estado.envio = 0;
+    } else if (andou) corpo.pendente = true;
+    estado.alvo = acharAlvo();
+    lutar(dt);
+    segurarUso(dt);
+    if (estado.obra) mirarObra();
+  } else {
+    estado.alvo = null;
+    largarCarga();
+    controles.clicou = false;
+    if (eu.morto) {
+      estado.obra = null;
+      painel.fecharTudo();
+    }
+  }
+
+  p.atualizar(dt);
+  if (estado.partida !== p) return;
+  eu = { ...p.eu, x: corpo.x, z: corpo.z, a: corpo.a };
+  if (corpo.salto !== (eu.salto ?? 0)) {
+    eu.x = p.eu.x;
+    eu.z = p.eu.z;
+  }
+  eu.semVaga = faltaVaga(p.eu);
+  atualizarPerigo(dt);
+  const v = {
+    tempo: p.tempo,
+    eu,
+    jogadores: p.jogadores.map((j) => (j.id === eu.id ? eu : j)),
+    bichos: p.bichos,
+    tiros: p.tiros,
+    pocas: p.pocas,
+    terreno: p.terreno,
+  };
+  const { alvo, apertou, segura, obra } = estado;
+  cena.atualizar(v, dt, obra);
+  mostrarFogos(eu.morto ? [] : fogosAcabando(p.terreno, p.tempo, eu.x, eu.z), cena, obra ? null : alvo, controles.toque);
+  painel.atualizar(v, {
+    cena,
+    alvo,
+    segurando: alvo?.k === 'peca' && alvo.id === apertou && segura > 0.35 ? segura : 0,
+    obra,
+    dist: (q) => distPeca(q, corpo.x, corpo.z),
+    objetivos: objetivos(v),
+    travado: travado(),
+    carga: carga(),
+    magia: estado.magia,
+    parado: p.lendo,
+  });
+  document.body.classList.toggle('pausado', p.pausado && !estado.pausaMenu);
+  document.body.classList.toggle('sem-sinal', !!p.semSinal);
+  const fogo = Math.max(
+    0,
+    ...[...p.terreno.luzes.values()]
+      .filter((q) => PECAS[q.tipo].cozinha && p.terreno.acesa(q, p.tempo))
+      .map((q) => 1 - Math.hypot(q.x - corpo.x, q.z - corpo.z) / 12),
+  );
+  som.ambiente(dt, { noite: cena.noite, fogo });
+  if (!p.visita && !p.pausado && (estado.desdeSalvo += dt) > 10) salvarJa();
+}
