@@ -1,0 +1,439 @@
+/* Fontes, cores, o pano costurado e as peças que todas as telas usam.
+   Medidas em rem: 1rem vale 10 pixels do desenho de 1280x720 e cresce ou encolhe com a janela. */
+@font-face {
+  font-family: Londrina;
+  src: url(../../arte/fontes/LondrinaSolid.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Patrick;
+  src: url(../../arte/fontes/PatrickHand.woff2) format('woff2');
+  font-display: swap;
+}
+:root {
+  --tamanho: 1;
+  --rem: min(0.78125vw, 1.3889vh);
+  /* o teto de cada tela grande: acima dele o "Tamanho da interface" faria ela passar da janela (ver o fim desta folha) */
+  --cabe: 100vh;
+  font-size: min(calc(var(--rem) * var(--tamanho)), var(--cabe));
+  --k: #17101c;
+  --creme: #fff6e2;
+  --papel: #ecd6a8;
+  --texto: #2a1c2e;
+  --bolso: #d9bb85;
+  --escolha: #f3cf72;
+  --vermelho: #b5393c;
+  --mostarda: #d99a35;
+  --capa: #6d3a3f;
+  --capa2: #8d4d4d;
+  --aba: #8a6f8d;
+  --couro: #7c5138;
+  --couro2: #a87650;
+  --ponto: #f4e2bd;
+  --ok: #a9bf83;
+  --falta: #e2957a;
+  --fundo: #3a2a3f;
+  color-scheme: light;
+}
+/* de noite a interface vira do avesso: forro roxo com a costura vermelha */
+.avesso {
+  --papel: #3a3064;
+  --texto: #f1e8ff;
+  --bolso: #4b3f7c;
+  --escolha: #7a4a9a;
+  --vermelho: #d8355a;
+  --mostarda: #c92d50;
+  --capa: #241b45;
+  --capa2: #38296a;
+  --aba: #5b4a88;
+  --couro: #2f2752;
+  --couro2: #ff3f5c;
+  --ponto: #ff6f85;
+  --ok: #3f6b5a;
+  --falta: #7a2d44;
+  --fundo: #221a40;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--k);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+body {
+  color: var(--texto);
+  font:
+    2rem/1.25 Patrick,
+    system-ui,
+    sans-serif;
+}
+[hidden] {
+  display: none !important;
+}
+#jogo {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+#carga {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--creme);
+}
+h1,
+h2,
+h3 {
+  font-family: Londrina, sans-serif;
+  font-weight: 400;
+  line-height: 1;
+}
+h1 {
+  font-size: 4.4rem;
+}
+h2 {
+  font-size: 3rem;
+}
+h3 {
+  font-size: 2.3rem;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+}
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 0.4rem solid var(--vermelho);
+  outline-offset: 0.2rem;
+}
+/* o foco do controle e das setas: contorno grosso que pulsa, visível sobre qualquer fundo */
+.focado,
+.focado:focus-visible {
+  outline: 0.5rem solid #ff3f5c !important;
+  outline-offset: 0.3rem;
+  box-shadow: 0 0 0 0.3rem var(--creme);
+  z-index: 3;
+  animation: foco 0.9s ease-in-out infinite alternate;
+}
+@keyframes foco {
+  to {
+    outline-offset: 0.6rem;
+  }
+}
+small {
+  font-size: 1.7rem;
+  opacity: 0.85;
+}
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ic {
+  display: block;
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  pointer-events: none;
+}
+svg.risco {
+  width: 2.8rem;
+  height: 2.8rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* pano com contorno de nanquim e pesponto por dentro */
+.papel,
+.pag {
+  position: relative;
+  background: var(--papel);
+  color: var(--texto);
+  border: 0.5rem solid var(--k);
+  border-radius: 2.4rem 1.8rem 2.6rem 1.9rem;
+}
+.papel {
+  box-shadow: 0 0.9rem 0 #0006;
+}
+.papel::before,
+.pag::before {
+  content: '';
+  position: absolute;
+  inset: 0.7rem;
+  border: 0.3rem dashed var(--ponto);
+  border-radius: 1.6rem;
+  opacity: 0.85;
+  pointer-events: none;
+}
+/* um espaço de item */
+.s {
+  position: relative;
+  flex: none;
+  width: 6.2rem;
+  height: 6.2rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bolso);
+  border: 0.4rem solid var(--k);
+  border-radius: 1.5rem 1.3rem 1.6rem 1.2rem;
+  box-shadow:
+    inset 0 0.5rem 0 #0000002e,
+    inset 0 -0.3rem 0 #fff3;
+  touch-action: none;
+}
+.s b {
+  position: absolute;
+  right: 0.2rem;
+  bottom: -0.4rem;
+  font: 2.3rem Londrina;
+  color: var(--creme);
+  -webkit-text-stroke: 0.5rem var(--k);
+  paint-order: stroke;
+}
+.s kbd {
+  position: absolute;
+  left: 0.3rem;
+  top: -0.2rem;
+  font: 1.6rem Londrina;
+  opacity: 0.6;
+}
+.s .marca ~ .ic,
+.s .ic:has(+ .marca) {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.28;
+}
+.s .uso {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.4rem;
+  height: 0.7rem;
+  background: var(--k);
+  border-radius: 1rem;
+}
+.s .uso u {
+  display: block;
+  height: 100%;
+  background: #9ac04f;
+  border: 0.15rem solid var(--k);
+  border-radius: 1rem;
+}
+.s.on {
+  background: var(--escolha);
+  outline: 0.4rem solid var(--vermelho);
+  outline-offset: 0.1rem;
+  transform: scale(1.09);
+  z-index: 2;
+}
+.s.levando {
+  transform: translateY(-0.8rem) rotate(-6deg);
+  box-shadow: 0 1rem 0 #0006;
+}
+.s.nao .ic {
+  filter: grayscale(1) brightness(0.55);
+  opacity: 0.6;
+}
+.s.ok {
+  background: var(--ok);
+}
+.s.falta {
+  background: var(--falta);
+}
+.s.redondo {
+  border-radius: 50%;
+  background: var(--papel);
+}
+.fantasma {
+  position: fixed;
+  left: -3rem;
+  top: -3rem;
+  width: 6rem;
+  pointer-events: none;
+  z-index: 40;
+}
+/* botões grandes */
+.grande,
+.mostarda,
+.fazer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 5.4rem;
+  padding: 0.4rem 2rem;
+  background: var(--vermelho);
+  color: var(--creme);
+  font: 2.7rem Londrina;
+  border: 0.4rem solid var(--k);
+  border-radius: 1.8rem 1.4rem 1.7rem 1.3rem;
+  box-shadow:
+    inset 0 0.5rem 0 #fff3,
+    0 0.5rem 0 var(--k);
+}
+.mostarda {
+  background: var(--mostarda);
+  color: #2c1608;
+  font-size: 2.4rem;
+  min-height: 4.6rem;
+}
+.avesso .mostarda {
+  color: var(--creme);
+}
+.grande:active,
+.mostarda:active,
+.fazer:active {
+  translate: 0 0.3rem;
+}
+.fazer.nao {
+  filter: grayscale(0.7) brightness(0.9);
+}
+.menor {
+  text-decoration: underline;
+  text-underline-offset: 0.3rem;
+  padding: 0.6rem 0.8rem;
+  min-height: 4rem;
+  border-radius: 1rem;
+}
+.menor:hover {
+  color: var(--vermelho);
+}
+.fecha {
+  position: absolute;
+  right: 1.6rem;
+  top: 1.6rem;
+  width: 4.8rem;
+  height: 4.8rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  z-index: 2;
+}
+/* o desenho de tecla ou de botão */
+.glifo {
+  display: inline-grid;
+  place-items: center;
+  min-width: 3.4rem;
+  height: 3.4rem;
+  padding: 0 0.8rem;
+  font: 1.9rem Londrina;
+  color: #fff;
+  background: #4a3a50;
+  border: 0.4rem solid var(--k);
+  border-radius: 0.9rem;
+  box-shadow: inset 0 0.4rem 0 #fff4;
+  text-shadow: none;
+}
+.glifo.bola {
+  padding: 0;
+  width: 3.4rem;
+  border-radius: 50%;
+}
+.glifo.bA {
+  background: #5da043;
+}
+.glifo.bB {
+  background: #d0493a;
+}
+.glifo.bX {
+  background: #3b84c4;
+}
+.glifo.bY {
+  background: #c99520;
+}
+/* a fileira de dicas no pé de uma janela */
+.rodape {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 2.4rem;
+  color: #fff6e2;
+  font: 2.5rem Londrina;
+  text-shadow: 0 0.3rem 0 var(--k);
+}
+.rodape span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+@media (max-height: 520px) {
+  :root {
+    --rem: min(0.847vw, 1.5625vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* o progresso do desenho do mundo (tela/cena/aviso.js traz estilo próprio, que aqui é trocado pelo do jogo) */
+#costurando {
+  font: 2.4rem Londrina, sans-serif !important;
+  color: var(--creme) !important;
+  background: var(--capa) !important;
+  border: 0.4rem solid var(--k) !important;
+  border-radius: 1.6rem 1.2rem 1.5rem 1.1rem !important;
+  outline: 0.25rem dashed var(--ponto);
+  outline-offset: -0.8rem;
+  padding: 0.9rem 2.2rem !important;
+  text-shadow: 0 0.3rem 0 var(--k);
+  white-space: nowrap;
+}
+/* Com uma destas abertas, 1rem não passa do que ela precisa: os divisores são a largura e a altura dela em rem. */
+:root:has(.morte:not([hidden])) {
+  --cabe: min(100vw / 64, 100vh / 46);
+}
+/* os Ajustes: a folha inteira à vista em qualquer tamanho de interface */
+:root:has(.folha.ajustes) {
+  --cabe: min(100vw / 60, 100vh / 74);
+}
+:root:has(.veujanela.bau:not([hidden])) {
+  --cabe: min(100vw / 98, 100vh / 50);
+}
+:root:has(.veuroda:not([hidden])) {
+  --cabe: min(100vw / 64, 100vh / 66);
+}
+/* o livro, com as abas para fora dele e a linha de dicas embaixo */
+:root:has(.veulivro:not([hidden])) {
+  --cabe: min(100vw / 123, 100vh / 68);
+}
+@media (max-height: 520px) {
+  :root:has(.folha.ajustes) {
+    --cabe: min(100vw / 60, 100vh / 65);
+  }
+  :root:has(.veulivro:not([hidden])) {
+    --cabe: min(100vw / 123, 100vh / 61);
+  }
+  :root:has(.toque .veulivro:not([hidden])),
+  :root:has(.toque .veuroda:not([hidden])) {
+    --cabe: min(100vw / 123, 100vh / 63);
+  }
+}

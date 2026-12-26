@@ -1,0 +1,237 @@
+// Desenha, a cada quadro, o que está parado no mundo (coisas, enfeites, peças e o que está largado), os tiros, as poças, a
+// prévia do que se vai construir e o destaque do que se vai usar.
+import { PECAS } from '../../nucleo/dados/itens.js';
+import { VOLTA, FOGO } from '../../nucleo/dados/regras.js';
+import { tem } from './arte/registro.js';
+import { PX } from './arte/atlas.js';
+import { F } from './particulas.js';
+import { MIRA } from './efeitos.js';
+import { BRANCO, NADA, EMITE, OCULTA } from './pintor.js';
+import { MONTADA, desenharCerca } from './cercas.js';
+import { medidas } from '../../nucleo/terreno.js';
+
+const CRESCE_HORTA = 1200;
+// tamanho e balanço de cada peça no mundo
+const CHAMA = { fogueiraPedra: 1.2, fogueiraGigante: 2 };
+const PECA_ESC = { cerca: 1, casa: 1.15, casaPedra: 1.15, barraca: 1.05, bancada: 1, fogueira: 1.1, fogueiraPedra: 1.15 };
+const PECA_CHATA = new Set(['tapete', 'armadilha']);
+
+// onde o pé do desenho de uma peça fica
+export function peDaPeca(tipo, x, z) {
+  const d = PECAS[tipo];
+  if (PECA_CHATA.has(tipo)) return [x + d.w / 2, z + d.h / 2];
+  return [x + d.w / 2, z + d.h - (d.h > 1 ? 0.3 : 0.28)];
+}
+export function nomeDaPeca(p, tempo) {
+  let nome = `c_${p.tipo}`;
+  if (p.aberto && tem(`${nome}.aberto`)) nome += '.aberto';
+  else if (p.pegou && tem(`${nome}.cheia`)) nome += '.cheia';
+  else if (p.tipo === 'horta' && tempo - (p.desde ?? 0) < CRESCE_HORTA) nome += '.broto';
+  else if (tem(`${nome}.base`)) nome += '.base';
+  return tem(nome) ? nome : 'i_embrulho';
+}
+
+function fogo(pintor, x, z, esc, semente) {
+  const J = pintor.J;
+  const av = J.avesso(x, z);
+  const t = J.t + semente;
+  const chave = pintor.chave(x, z, 0.01);
+  const poe = (nome, sy, sx, torto, extra) => {
+    const r = J.atlas.pega(nome, av);
+    const k = (esc / PX) * J.salto(x, z);
+    pintor.recorte(
+      chave + extra,
+      av,
+      r,
+      x,
+      0.12,
+      z,
+      [r.w * sx * k, 0],
+      [-torto * r.h * sy * k, -r.h * sy * k],
+      [(-r.ax * sx + torto * r.ay * sy) * k, r.ay * sy * k],
+      BRANCO,
+      NADA,
+      0,
+      0,
+      EMITE | OCULTA
+    );
+  };
+  poe('fogo.vermelha', 1 + 0.13 * Math.sin(t * 9) + 0.07 * Math.sin(t * 17), 1 + 0.05 * Math.sin(t * 13), 0.09 * Math.sin(t * 6.3), 0.001);
+  poe('fogo.laranja', 1 + 0.16 * Math.sin(t * 11 + 2), 1 + 0.07 * Math.sin(t * 8), 0.13 * Math.sin(t * 7.7 + 1), 0.002);
+  poe('fogo.amarela', 1 + 0.2 * Math.sin(t * 14 + 4), 1 + 0.08 * Math.sin(t * 19), 0.15 * Math.sin(t * 9.1 + 3), 0.003);
+}
+
+function peca(pintor, p, tempo, mira) {
+  if (MONTADA.has(p.tipo)) return desenharCerca(pintor, p, { mira });
+  const d = PECAS[p.tipo];
+  const [x, z] = peDaPeca(p.tipo, p.x, p.z);
+  const chato = PECA_CHATA.has(p.tipo);
+  const esc = PECA_ESC[p.tipo] ?? 1;
+  const nome = nomeDaPeca(p, tempo);
+  const alto = d.h > 1 || ['lampiao', 'farol', 'posteCristal', 'estandarte', 'estante', 'muroPedra'].includes(p.tipo);
+  pintor.sprite(nome, x, z, { esc, flip: !!p.v, chato, sombra: chato ? 0 : 1, flags: alto ? 1 : 0, mira });
+  if (d.cozinha && pintor.J.terreno.acesa(p, tempo)) {
+    const resta = pintor.J.terreno.resta(p, tempo);
+    // fogo no fim: chama pequena, e no último trecho pequena e falhando
+    const forca = resta <= FOGO.fim ? 0.36 + 0.09 * Math.sin(pintor.J.t * 17) : resta <= FOGO.fraco ? 0.55 : 1;
+    fogo(pintor, x, z - 0.02, (CHAMA[p.tipo] ?? 1) * forca, p.x * 1.7 + p.z);
+  }
+}
+
+// itens: os parados que o Mundo guarda; alvo: com o que dá para mexer
+export function desenharParados(pintor, itens, tempo, alvo, dt) {
+  const J = pintor.J;
+  for (const o of itens) {
+    if (!pintor.visivel(o.x, o.z, o.raioTela)) continue;
+    if (o.peca) {
+      peca(pintor, o.peca, tempo, alvo?.k === 'peca' && alvo.id === o.peca.id);
+      continue;
+    }
+    if (o.solto) {
+      const s = o.solto;
+      const trouxa = s.i === 'trouxa';
+      const nome = tem(`i_${s.i}`) ? `i_${s.i}` : 'i_embrulho';
+      const y = 0.06 + 0.05 * Math.sin(J.t * 2.6 + s.x * 3 + s.z);
+      const esc = trouxa ? 1.15 : 0.62;
+      pintor.sprite(nome, s.x, s.z, { esc, y, mira: alvo?.k === 'solto' && alvo.id === s.id });
+      pintor.contato(s.x, s.z, trouxa ? 1 : 0.55, 0.8);
+      // um brilhozinho de vez em quando, para não sumir no capim
+      const k = Math.sin(J.t * 2.1 + s.x * 5 + s.z * 3);
+      if (k > 0.8) J.part.desenhar(
+        F.estrela, s.x + 0.15, 0.6, s.z, 0.3 * (k - 0.8) * 5, 0.3 * (k - 0.8) * 5, J.t, [1, 0.95, 0.75], 0.9, 1, 1
+      );
+      continue;
+    }
+    const op = o.op;
+    const mirado = alvo?.k === 'coisa' && o.coisa && o.coisa.x === alvo.cx && o.coisa.z === alvo.cz;
+    let dobra = o.dobra ?? 0;
+    if (o.treme > 0) {
+      o.treme -= dt;
+      dobra += Math.sin(o.treme * 60) * o.treme * 0.25;
+    }
+    op.dobra = dobra;
+    op.mira = mirado;
+    pintor.sprite(o.nome, o.x, o.z, op);
+    // do toco sai um broto, que vai virando a árvore outra vez
+    if (o.broto) {
+      const k = 1 - (o.broto.volta - tempo) / VOLTA.arvore;
+      if (k > 0.12) pintor.sprite(o.broto.nome, o.x, o.z + 0.04, { ...o.broto.op, esc: o.broto.op.esc * (0.14 + 0.72 * Math.min(1, k)), dobra });
+    }
+  }
+}
+
+export function desenharTiros(c, vista) {
+  const pintor = c.pintor;
+  const part = c.part;
+  for (const t of vista.tiros) {
+    // a posição anda entre um passo e outro da simulação
+    let q = c.tiros.get(t.id);
+    if (!q) c.tiros.set(t.id, (q = { x: t.x, z: t.z }));
+    q.x += (t.x - q.x) * 0.6;
+    q.z += (t.z - q.z) * 0.6;
+    q.visto = c.quadros;
+    const ang = c.anguloNaTela(t.vx, 0, t.vz);
+    const y = 0.75;
+    pintor.contato(q.x, q.z, 0.4, 0.7);
+    if (t.tipo === 'flecha') pintor.sprite('tiro.flecha', q.x, q.z, { y, rot: ang, esc: 1 });
+    else if (t.tipo === 'frasco') pintor.sprite(tem('i_frasco') ? 'i_frasco' : 'i_embrulho', q.x, q.z, { y, rot: c.t * 9, esc: 0.7 });
+    else if (t.tipo === 'cuspe') {
+      part.desenhar(F.halo, q.x, y, q.z, 1, 1, 0, [0.5, 0.95, 0.3], 0.35, 1);
+      part.desenhar(F.gota, q.x, y, q.z, 0.45, 0.6, ang + Math.PI / 2, [0.62, 0.95, 0.36], 1, 0, 1);
+    } else if (t.tipo === 'agulha') {
+      part.desenhar(F.halo, q.x, y, q.z, 1.6, 1.6, 0, [0.2, 0.95, 0.75], 0.45, 1);
+      pintor.sprite('tiro.agulha', q.x, q.z, { y, rot: ang, flags: EMITE });
+      if (Math.random() < 0.8) part.criar(
+        {
+          forma: F.bola,
+          x: q.x,
+          y: y + (Math.random() - 0.5) * 0.3,
+          z: q.z,
+          tam: 0.14,
+          cresce: -0.8,
+          vida: 0.3,
+          cor: [0.4, 1, 0.85],
+          add: 1,
+          entra: 0
+        }
+      );
+    } else {
+      // o novelo: uma bola de linha que rola soltando fio
+      part.desenhar(F.halo, q.x, y, q.z, 1.5, 1.5, 0, [1, 0.3, 0.4], 0.4, 1);
+      part.desenhar(F.bola, q.x, y, q.z, 0.62, 0.62, 0, [0.85, 0.2, 0.3], 1, 0, 1);
+      for (let i = 0; i < 3; i++) part.desenhar(F.aro, q.x, y, q.z, 0.55, 0.3, c.t * 11 + i * 2.1, [1, 0.62, 0.62], 0.9, 0, 1);
+      if (Math.random() < 0.7) part.criar(
+        {
+          forma: F.risco,
+          x: q.x,
+          y,
+          z: q.z,
+          tam: 0.07,
+          alonga: 5,
+          rot: ang + (Math.random() - 0.5),
+          vida: 0.5,
+          cor: [0.9, 0.25, 0.32],
+          entra: 0
+        }
+      );
+    }
+  }
+  for (const [id, q] of c.tiros) if (q.visto !== c.quadros) c.tiros.delete(id);
+  for (const p of vista.pocas) {
+    const some = Math.min(1, p.t);
+    pintor.sprite('poca_acida', p.x, p.z, { chato: true, esc: 1.9, tint: [1, 1, 1, 0.85 * some], flags: EMITE });
+    if (Math.random() < 0.06) part.criar(
+      {
+        forma: F.bola,
+        x: p.x + (Math.random() - 0.5) * 1.4,
+        y: 0.1,
+        z: p.z + (Math.random() - 0.5) * 0.9,
+        vy: 0.5,
+        tam: 0.12,
+        vida: 0.7,
+        cor: [0.7, 1, 0.45],
+        add: 1
+      }
+    );
+  }
+}
+
+export function desenharObra(c, obra) {
+  if (!obra || !PECAS[obra.tipo]) return;
+  const d = medidas(obra);
+  const cor = obra.cabe ? [0.55, 1, 0.5] : [1, 0.32, 0.3];
+  for (let j = 0; j < d.h; j++)
+    for (let i = 0; i < d.w; i++) c.pintor.sprite(
+      'obra_bloco',
+      obra.x + i + 0.5,
+      obra.z + j + 0.5,
+      { chato: true, tint: [1, 1, 1, 0.9], add: [...cor, 1], flags: EMITE, extra: 1, av: 0 }
+    );
+  const op = { tint: [1, 1, 1, 0.78], add: [...cor, 0.42], flags: EMITE, av: 0 };
+  if (MONTADA.has(obra.tipo)) {
+    desenharCerca(c.pintor, obra, { ...op, sombra: 0 });
+    return;
+  }
+  const [x, z] = peDaPeca(obra.tipo, obra.x, obra.z);
+  const nome = tem(`c_${obra.tipo}`) ? `c_${obra.tipo}` : 'i_embrulho';
+  c.pintor.sprite(
+    nome,
+    x,
+    z,
+    { esc: PECA_ESC[obra.tipo] ?? 1, flip: !!obra.v, ...op }
+  );
+}
+
+// o anel no chão em volta do que se vai usar; o contorno claro vai no próprio desenho
+export function marcarAlvo(c, alvo) {
+  const chave = alvo ? `${alvo.k}:${alvo.id ?? ''}:${alvo.x},${alvo.z}` : null;
+  if (c.anel && (c.anel.chave !== chave || c.anel.fim)) {
+    c.anel.fim = true;
+    c.anel = null;
+  }
+  if (!alvo) return;
+  if (!c.anel) {
+    const raio = alvo.k === 'solto' ? 0.55 : alvo.k === 'peca' && alvo.p ? Math.max(0.75, PECAS[alvo.p.tipo].w * 0.62) : 0.72;
+    c.anel = c.fx.criar({ modo: MIRA, x: alvo.x, z: alvo.z, raio, cor: 0xffe08a, vida: 1e6, some: 1e-6, chave });
+  }
+}

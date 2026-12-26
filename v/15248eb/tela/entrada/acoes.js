@@ -1,0 +1,17 @@
+// Os nomes que a entrada usa. Teclado, controle e toque viram estes mesmos pedidos; quem os recebe não sabe de onde vieram.
+//
+// Contexto é o que está na frente da pessoa e muda o sentido dos botões:
+//   'jogo'    andando pelo mundo          'obra'  escolhendo onde construir     'roda'  roda de armas aberta
+//   'janela'  livro, baú ou fogueira      'menu'  telas fora do jogo e pausa    'texto' teclado na tela
+//
+// Ações (aoAgir(acao, k)):
+//   jogo    usarDesce usarSobe usarCancela · rolar rolarSobe (segurar corre) · pesadoDesce pesadoSobe · magia · travar · trocarAlvo(±1)
+//           rodaDesce rodaSobe · usarItem · barra(±1) · virarBarra · espaco(k) · livro · mapa · bolsa · menu
+//   jogo    inclinar (a câmera, em três degraus)
+//   obra    por · cancelar · girar (a peça) · ajuste([dx, dy])
+//   janela  mover([dx, dy]) · rolar2([dx, dy]) · confirmar · voltar · usarSlot · largarSlot · abaAnterior · abaProxima
+//   roda    apontar(ângulo) · rodaSobe · voltar
+//   texto   mover · confirmar · voltar · apagar · espacoTexto · pronto
+export const MODOS = ['teclado', 'controle', 'toque'];
+// ângulo de giro por segundo, segurando a tecla ou o analógico todo
+export const VEL_GIRO = 2.4;
