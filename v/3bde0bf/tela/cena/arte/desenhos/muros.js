@@ -1,0 +1,45 @@
+// O pano das paredes de casa: uma folha por cor, sem contorno, da qual cada parede recorta o seu pedaço (veja cena/muros.js).
+import { desenho } from '../registro.js';
+import { R, pesponto, pol } from '../traco.js';
+import { c } from '../cores.js';
+
+const PX = 64;
+// Em blocos. `largo`: depois disso o pano se repete; `folga`: sobra em volta, porque a luz de borda olha ao lado do recorte;
+// `tampo`: onde começa a faixa lisa do alto da parede
+export const FOLHA = { largo: 4, alto: 2, folga: 0.7, tampo: 3.1 };
+const TOTAL = { w: FOLHA.largo + FOLHA.folga * 2 + 0.6, h: 4.3 };
+// [parede, remendo, outro remendo]
+export const PANOS = [
+  ['#c9a97c', '#a8714a', '#7d9a8a'],
+  ['#a8714a', '#c9a97c', '#8a7a70'],
+  ['#8a7a70', '#b5604e', '#c9a97c'],
+  ['#b5604e', '#c9a97c', '#8a7a70'],
+  ['#7d9a8a', '#c9a97c', '#b5604e'],
+];
+
+PANOS.forEach(([base, r1, r2], i) => desenho(
+  `muro.pano${i}`,
+  (g) => {
+    const y = (b) => -b * PX;
+    g.fillStyle = c(base);
+    g.fillRect(0, y(TOTAL.h), TOTAL.w * PX, TOTAL.h * PX);
+    // barra mais escura no pé, em degrau
+    g.fillStyle = 'rgba(40,20,45,.2)';
+    g.fillRect(0, y(FOLHA.folga + 0.3), TOTAL.w * PX, (FOLHA.folga + 0.3) * PX);
+    // remendos longe da emenda, para o pano se repetir sem corte
+    const remendos = [[0.35, 1.05, r1], [1.55, 0.45, r2], [2.5, 1.2, r1], [3.2, 0.5, r2]];
+    const F = FOLHA.folga;
+    for (const [bx, by, cor] of remendos) {
+      const x = (F + bx + R(-0.08, 0.08)) * PX;
+      const t = y(F + by + R(-0.08, 0.08));
+      const w = R(26, 34);
+      const h = R(24, 32);
+      const l = [[x, t - h], [x + w, t - h - 3], [x + w - 2, t], [x - 3, t + 2]];
+      pol(g, l, c(cor), 2.6);
+      pesponto(g, [l[0], l[1]], c('#f7e7c4'), 9, 3.4);
+      pesponto(g, [l[3], l[2]], c('#f7e7c4'), 9, 3.4);
+    }
+  },
+  { contorno: 0 }
+));
+desenho('muro.tinta', (g) => { g.fillStyle = '#150f1d'; g.fillRect(0, -PX, PX, PX); }, { contorno: 0 });
