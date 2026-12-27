@@ -8,6 +8,8 @@ import { F } from './particulas.js';
 import { MIRA } from './efeitos.js';
 import { BRANCO, EMITE } from './pintor.js';
 import { MONTADA, desenharCerca } from './cercas.js';
+import { desenharPedra } from './muroPedra.js';
+import { desenharMuro } from './muros.js';
 import { medidas } from '../../nucleo/terreno.js';
 
 const CRESCE_HORTA = 1200;
@@ -22,6 +24,8 @@ const CONTRALUZ_DIA = [0.88, 0.96, 1.04, 1];
 const PECA_ESC = { cerca: 1, casa: 1.15, casaPedra: 1.15, barraca: 1.05, bancada: 1, fogueira: 1.1, fogueiraPedra: 1.15 };
 const PECA_CHATA = new Set(['tapete', 'armadilha', ...Object.keys(PECAS).filter((i) => PECAS[i].piso)]);
 const SOB_TUDO = -1e5; // o chão construído fica por baixo do que é chato também
+
+const montada = (pintor, p, op) => (p.tipo === 'muroPedra' ? desenharPedra : desenharCerca)(pintor, p, op);
 
 // onde o pé do desenho de uma peça fica
 export function peDaPeca(tipo, x, z) {
@@ -60,13 +64,13 @@ function noFogo(pintor, p, x, z) {
 }
 
 function peca(pintor, p, tempo, mira) {
-  if (MONTADA.has(p.tipo)) return desenharCerca(pintor, p, { mira });
+  if (MONTADA.has(p.tipo)) return montada(pintor, p, { mira });
   const d = PECAS[p.tipo];
   const [x, z] = peDaPeca(p.tipo, p.x, p.z);
   const chato = PECA_CHATA.has(p.tipo);
   const esc = PECA_ESC[p.tipo] ?? 1;
   const nome = nomeDaPeca(p, tempo);
-  const alto = d.h > 1 || ['lampiao', 'farol', 'posteCristal', 'estandarte', 'estante', 'muroPedra'].includes(p.tipo);
+  const alto = d.h > 1 || ['lampiao', 'farol', 'posteCristal', 'estandarte', 'estante'].includes(p.tipo);
   pintor.sprite(nome, x, z, { esc, flip: !!p.v, chato, sombra: chato ? 0 : 1, flags: alto ? 1 : 0, mira, extra: d.piso ? SOB_TUDO : 0 });
   const arde = d.cozinha && pintor.J.terreno.acesa(p, tempo);
   if (arde) {
@@ -91,6 +95,10 @@ export function desenharParados(pintor, itens, tempo, alvo, dt, levando = null) 
     if (o.peca) {
       if (o.peca.id === levando?.id) continue; // está na mão de quem constrói
       peca(pintor, o.peca, tempo, alvo?.k === 'peca' && alvo.id === o.peca.id);
+      continue;
+    }
+    if (o.muro) {
+      desenharMuro(pintor, o.muro);
       continue;
     }
     if (o.solto) {
@@ -215,7 +223,7 @@ export function desenharObra(c, obra) {
     );
   const op = { tint: [1, 1, 1, 0.78], add: [...cor, 0.42], flags: EMITE, av: 0 };
   if (MONTADA.has(obra.tipo)) {
-    desenharCerca(c.pintor, obra, { ...op, sombra: 0 });
+    montada(c.pintor, obra, { ...op, sombra: 0 });
     return;
   }
   const [x, z] = peDaPeca(obra.tipo, obra.x, obra.z);

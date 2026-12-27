@@ -2,6 +2,7 @@
 import './natureza.js';
 import './enfeites.js';
 import './lugares.js';
+import './muros.js';
 import './cavernas.js';
 import './construcoes.js';
 import './armas.js';

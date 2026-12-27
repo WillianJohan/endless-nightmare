@@ -10,7 +10,7 @@ export const BRANCO = [1, 1, 1, 1];
 export const NADA = [0, 0, 0, 0];
 const ESCURO = [0, 0, 0, 1];
 const TINTA = [0.082, 0.059, 0.114, 1];
-const CONTORNO_MIRA = [1, 0.9, 0.55, 1];
+export const CONTORNO_MIRA = [1, 0.9, 0.55, 1];
 const v = new Float32Array(28);
 const s = new Float32Array(20);
 const TUDO = { u: 0, v: 0, du: 1, dv: 1 }; // a chama não usa o atlas: recebe o retângulo inteiro
@@ -87,15 +87,15 @@ export class Pintor {
     v[25] = flags;
     this.J.lote.add(chave, v.subarray(0, this.J.lote.passo));
   }
-  // sombra deitada: D é para onde a altura cai, S é a largura
-  sombra(av, r, x, z, D, U, V, O, sol, lampada) {
+  // sombra deitada: D é para onde a altura cai, S é a largura; com `eixo`, a largura corre nessa direção do mundo
+  sombra(av, r, x, z, D, U, V, O, sol, lampada, eixo = null) {
     const R = this.J.camera.R;
-    let sx = R.x;
-    let sz = R.z;
+    let sx = eixo ? eixo[0] : R.x;
+    let sz = eixo ? eixo[1] : R.z;
     const n = Math.hypot(D[0], D[1]) || 1;
     const ux = D[0] / n;
     const uz = D[1] / n;
-    if (Math.abs(ux * R.x + uz * R.z) > 0.6) {
+    if (!eixo && Math.abs(ux * R.x + uz * R.z) > 0.6) {
       let px = -uz;
       let pz = ux;
       if (px * R.x + pz * R.z < 0) {
@@ -167,9 +167,9 @@ export class Pintor {
     s[19] = 0;
     this.J.sombras.add(0, s);
   }
-  todasSombras(av, r, x, z, U, V, O, forca, alcance = 1) {
+  todasSombras(av, r, x, z, U, V, O, forca, alcance = 1, eixo = null) {
     // sol de dia, lua fraca no avesso
-    this.sombra(av, r, x, z, [-0.72 * alcance, -0.5 * alcance], U, V, O, (av ? 0.5 : 0.92) * forca, 0);
+    this.sombra(av, r, x, z, [-0.72 * alcance, -0.5 * alcance], U, V, O, (av ? 0.5 : 0.92) * forca, 0, eixo);
     for (const l of this.luzesSombra) {
       const dx = x - l.x;
       const dz = z - l.z;
@@ -187,7 +187,8 @@ export class Pintor {
         V,
         O,
         0,
-        Math.min(1, q * 1.7) * forca * (av ? 1 : 0.6) * Math.min(1, l.i)
+        Math.min(1, q * 1.7) * forca * (av ? 1 : 0.6) * Math.min(1, l.i),
+        eixo
       );
     }
   }
@@ -294,6 +295,7 @@ export class Pintor {
   }
   // um ponto na tela para o sombreador saber o que tampa quem joga
   foco(x, z) {
+    this.quem = { x, z };
     const c = this.J.camera;
     const [nx, ny] = c.naTela(x, z, 0.75);
     const [, pe] = c.naTela(x, z, 0.05);

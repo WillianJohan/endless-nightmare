@@ -43,7 +43,7 @@ coisa('veioPrata', { vars: 3, alto: true, esc: 0.92 });
 coisa('cristalGrande', { vars: 2, brilha: [0.45, 0.8, 1] });
 coisa('selo', { varia: 0, brilha: [1, 0.25, 0.35] });
 coisa('arcaCaverna', { aberto: 'arcaCavernaAberto', varia: 0, brilha: [1, 0.75, 0.35] });
-for (const t of ['muro', 'murete', 'cercaVelha']) coisa(t, { vars: 4, alto: t === 'muro', varia: 0 });
+coisa('cercaVelha', { vars: 4, varia: 0 }); // `muro` e `murete` são montados em cena/muros.js
 for (const t of ['arbusto', 'moita', 'frutinha']) coisa(
   t,
   { vars: 2, vazio: `${t}Vazi${t === 'arbusto' ? 'o' : 'a'}`, varsVazio: 2, planta: true, vento: 0.7 }

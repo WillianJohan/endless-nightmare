@@ -3,6 +3,7 @@
 import { CHUNK } from '../../nucleo/dados/regras.js';
 import { malhaChao } from './chao.js';
 import { fichaCoisa, nomeCoisa, CHATOS, PLANTAS, RASTEIRO, MOITAS } from './fichas/coisas.js';
+import { MURO } from './casas.js';
 
 const ALTAS = new Set(['arvore', 'pinheiro', 'salgueiro']);
 
@@ -112,6 +113,10 @@ export class Mundo {
         const wx = x0 + lx;
         const wz = z0 + lz;
         const tipo = coisas.get(i);
+        if (MURO.has(tipo)) {
+          if (r?.tirados[i] === undefined) itens.push({ muro: { x: wx, z: wz }, x: wx + 0.5, z: wz + 0.5, raioTela: 3.5 });
+          continue;
+        }
         if (tipo) {
           const f = fichaCoisa(tipo);
           const volta = r?.tirados[i];

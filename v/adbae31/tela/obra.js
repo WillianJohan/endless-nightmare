@@ -26,7 +26,7 @@ export function construir(o) {
   if (o === 'girar') {
     const o = estado.obra;
     if (!o) return;
-    // cerca e portão viram um quarto de volta; o resto espelha
+    // cerca, portão e muro viram um quarto de volta; o resto espelha
     if (MONTADA.has(o.tipo)) o.g = ((o.g ?? 0) + 1) & 3;
     else o.v = !o.v;
     return;

@@ -371,23 +371,8 @@ ponto('mastro', (g) => {
   cordao(g, [[2, -184], [44, -70], [30, 0]], 2.4, c(LINHA), 1.2);
 });
 
-// ---- construções caídas: passam da largura do bloco para emendar
-const retalhos = ['#c9a97c', '#a8714a', '#8a7a70', '#b5604e', '#7d9a8a'];
-const parede = (g, v, h) => {
-  const topo = [[-36, -h + R(-6, 6)], [-14, -h + R(-12, 8)], [8, -h + R(-6, 12)], [36, -h + R(-10, 6)]];
-  dentroDe(g, [[-36, 4, 1], ...topo.map(([x, y]) => [x, y, 1]), [36, 4, 1]], c(retalhos[v % 5]), () => {
-    for (let i = 0; i < 4; i++) {
-      const x = -36 + R(0, 50);
-      const y = -h + R(0, h - 20);
-      pol(g, [[x, y], [x + R(16, 28), y - 3], [x + R(14, 26), y + R(16, 28)], [x - 3, y + R(14, 24)]], c(retalhos[(v + i + 1) % 5]), 2.4);
-      pesponto(g, [[x + 3, y + 4], [x + 16, y + 3]], c('#f7e7c4'), 7, 3.6);
-    }
-  });
-  risco(g, [[-36, 4], [-36, topo[0][1]], [-14, topo[1][1]], [8, topo[2][1]], [36, topo[3][1]], [36, 4]], 3);
-};
+// ---- cerca velha: passa da largura do bloco para emendar (as paredes de casa estão em muros.js)
 for (let v = 0; v < 4; v++) {
-  d(`muro${v}`, (g) => parede(g, v, 128), 4.5);
-  d(`murete${v}`, (g) => parede(g, v + 1, 36), 4.5);
   d(`cercaVelha${v}`, (g) => {
     const l = [-24, -4, 18].map((x, i) => [x + R(-4, 4), R(40, 58), R(-9, 9), i]);
     for (const [x, h, t, i] of l) {
