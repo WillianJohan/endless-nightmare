@@ -381,7 +381,12 @@ const FICHA = {
 // `veste`: { mochila, corpo, cabeca, pes } com o nome do item; o desenho é o mesmo que o boneco usa no mundo
 export function desenharBoneco(g, skin, { pisca = false, veste = {} } = {}) {
   const f = FICHA[skinValida(skin)];
-  const poe = (lugar) => DESENHOS.get(`veste.${veste[lugar]}`)?.fn(g);
+  // cada roupa pinta no seu canto: o que ela desloca (a mochila faz isso) não pode sobrar para o resto do boneco
+  const poe = (lugar) => {
+    g.save();
+    DESENHOS.get(`veste.${veste[lugar]}`)?.fn(g);
+    g.restore();
+  };
   poe('mochila');
   f.atras?.(g, f);
   for (const x of [-15, 17]) forma(g, [[x - 9, -22, 1], [x - 10, -2], [x, 3], [x + 13, -1], [x + 9, -22, 1]], f.perna ?? f.c2);
@@ -416,8 +421,8 @@ const cache = new Map();
 export function retratoBoneco(skin, lado = 256, rosto = false, pisca = false, veste = {}) {
   const chave = `${skin}|${lado}|${rosto}|${pisca}|${Object.values(veste)}`;
   if (!cache.has(chave)) {
-    const e = lado / (rosto ? 172 : veste.cabeca ? 300 : 262); // chapéu pede espaço em cima
-    const c = comContorno(lado, lado, lado / 2 - 3 * e, rosto ? lado * 0.5 + 112 * e : lado - 10 * e, e, e * 4.6, (g) =>
+    const e = lado / (rosto ? 172 : veste.cabeca ? 300 : veste.pes ? 268 : 262); // chapéu pede espaço em cima; bota, embaixo
+    const c = comContorno(lado, lado, lado / 2 - 3 * e, rosto ? lado * 0.5 + 112 * e : lado - (veste.pes ? 15 : 10) * e, e, e * 4.6, (g) =>
       desenharBoneco(g, skin, { pisca, veste }),
     );
     cache.set(chave, c.toDataURL());

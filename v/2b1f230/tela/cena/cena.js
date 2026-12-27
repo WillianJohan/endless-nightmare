@@ -144,6 +144,7 @@ export class Cena {
     this.terreno = terreno;
     this.chao.uniforms.uPelado.value = (terreno.versaoGerador ?? 1) < 2 ? 1 : 0;
     this.gente.limpar();
+    this.pintor.tampas.limpar();
     this.bichos.limpar();
     this.viajantes.limpar();
     this.tiros.clear();

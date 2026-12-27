@@ -6,7 +6,7 @@ import { BRANCO, NADA } from './pintor.js';
 export const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 // o que se junta com cerca
 export const LIGA = new Set(['cerca', 'portao', 'portaoReforcado', 'muroPedra']);
-export const MONTADA = new Set(['cerca', 'portao', 'portaoReforcado']);
+export const MONTADA = new Set(['cerca', 'portao', 'portaoReforcado', 'muroPedra']);
 
 // para onde a cerca estende os braços (índices de DIRS). `liga(x, z)` diz se há com o que juntar; `g` é a direção que a pessoa
 // escolheu, ou nada. Sozinha, segue a escolha; na ponta de uma fila continua reta, ou vira para o lado escolhido

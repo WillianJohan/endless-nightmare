@@ -2,6 +2,7 @@
 import { PX } from './arte/atlas.js';
 import { uni } from './luz.js';
 import { OCULTA, EMITE, DEITADO, MOLHADO, CHAMA } from './lotes.js';
+import { Tampas } from './tampa.js';
 import { desenho, tem } from './arte/registro.js';
 import { forma, K } from './arte/traco.js';
 
@@ -10,7 +11,7 @@ export const BRANCO = [1, 1, 1, 1];
 export const NADA = [0, 0, 0, 0];
 const ESCURO = [0, 0, 0, 1];
 const TINTA = [0.082, 0.059, 0.114, 1];
-const CONTORNO_MIRA = [1, 0.9, 0.55, 1];
+export const CONTORNO_MIRA = [1, 0.9, 0.55, 1];
 const v = new Float32Array(28);
 const s = new Float32Array(20);
 const TUDO = { u: 0, v: 0, du: 1, dv: 1 }; // a chama não usa o atlas: recebe o retângulo inteiro
@@ -47,6 +48,7 @@ export class Pintor {
   constructor(J) {
     this.J = J;
     this.luzesSombra = [];
+    this.tampas = new Tampas();
   }
   chave(x, z, extra = 0) {
     const F = this.J.camera.F;
@@ -61,12 +63,12 @@ export class Pintor {
     const frente = ax * c.F.x + az * c.F.z;
     return Math.abs(lado) < c.meiaL + folga && frente > -c.meiaA / c.seno - 5.5 && frente < c.meiaA / c.seno + 2.5;
   }
-  // um recorte: U, V e O são os eixos e o canto, em blocos, no plano da tela
-  recorte(chave, av, r, x, y, z, U, V, O, tint, add, vento, dobra, flags) {
+  // um recorte: U, V e O são os eixos e o canto, em blocos, no plano da tela; `some`: quanto já sumiu por tampar quem joga
+  recorte(chave, av, r, x, y, z, U, V, O, tint, add, vento, dobra, flags, some = 0) {
     v[0] = x - this.J.origem.x;
     v[1] = y;
     v[2] = z - this.J.origem.z;
-    v[3] = 0;
+    v[3] = some;
     v[4] = U[0];
     v[5] = U[1];
     v[6] = V[0];
@@ -229,14 +231,19 @@ export class Pintor {
     let flags = op.flags ?? 0;
     if (chato) flags |= DEITADO;
     const chave = this.chave(x, z, chato ? -1e7 + extra : extra);
+    let some = 0;
+    if (flags & OCULTA && !chato) {
+      const caixa = { esq: Math.min(O[0], O[0] + U[0]), dir: Math.max(O[0], O[0] + U[0]), topo: O[1] + y };
+      some = this.tampas.quanto(caixa, x, z, J.camera, this.quem, J.t);
+    }
     if (op.mira) {
       // contorno claro em volta do que está na mira: a própria figura, deslocada e chapada
       const d = 0.045;
       for (const [ox, oy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) this.recorte(
-        chave - 0.001, av, r, x, y, z, U, V, [O[0] + ox, O[1] + oy], tint, CONTORNO_MIRA, vento, dobra, flags | EMITE
+        chave - 0.001, av, r, x, y, z, U, V, [O[0] + ox, O[1] + oy], tint, CONTORNO_MIRA, vento, dobra, flags | EMITE, some
       );
     }
-    this.recorte(chave, av, r, x, y, z, U, V, O, tint, add, vento, dobra, flags);
+    this.recorte(chave, av, r, x, y, z, U, V, O, tint, add, vento, dobra, flags, some);
     if (sombra && !chato) {
       this.todasSombras(av, r, x, z, U, V, O, sombra, op.planta ? 0.75 : 1);
       this.contato(x, z, Math.min(3, ((r.w * esc) / PX) * 0.9), op.planta ? 0.55 : 0.85);

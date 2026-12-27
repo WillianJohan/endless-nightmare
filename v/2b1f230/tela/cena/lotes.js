@@ -70,7 +70,7 @@ export class Lote {
 export const CAMPOS_SPRITE = [['aPos', 4], ['aU', 2], ['aV', 2], ['aO', 2], ['aUv', 4], ['aTint', 4], ['aAdd', 4], ['aF', 4]];
 export const CAMPOS_SOMBRA = [['aPos', 3], ['aS', 2], ['aD', 2], ['aU', 2], ['aV', 2], ['aO', 2], ['aUv', 4], ['aC', 3]];
 // bits de aF.w
-export const OCULTA = 1; // pode tampar o jogador, e aí fica transparente
+export const OCULTA = 1; // pode tampar o jogador, e aí fica transparente: quanto, vai em aPos.w (tampa.js)
 export const EMITE = 2; // aceso: não recebe luz e entra no brilho
 export const DEITADO = 4; // pintado no chão, gira com o mundo
 export const MOLHADO = 8; // com o pé debaixo da água: abaixo da linha dela o desenho fica apagado
@@ -93,13 +93,13 @@ const VS = /* glsl */ `
 attribute vec4 aPos; attribute vec2 aU; attribute vec2 aV; attribute vec2 aO; attribute vec4 aUv;
 attribute vec4 aTint; attribute vec4 aAdd; attribute vec4 aF;
 uniform float uFlip; uniform float uSopro; uniform vec4 uJog; uniform vec2 uRes; uniform vec3 uR; uniform vec3 uUp;
-varying vec2 vUv; varying vec3 vWp; varying vec4 vTint; varying vec4 vAdd; varying vec3 vF; varying vec2 vDirUv;
+varying vec2 vUv; varying vec3 vWp; varying vec4 vTint; varying vec4 vAdd; varying vec2 vF; varying vec2 vDirUv;
 varying vec3 vRim; varying float vNuvem; varying float vOculta; varying vec3 vIlha; varying float vAgua;
 ${GLSL}
 void main(){
   vec2 q = position.xy;
   vec2 local = aO + aU*q.x + aV*q.y;
-  float f = aF.w; float fogo = step(15.5, f); f -= 16.0*fogo; float molhado = step(7.5, f); f -= 8.0*molhado; float chato = step(3.5, f); f -= 4.0*chato; float emite = step(1.5, f); float oculta = f - 2.0*emite;
+  float f = aF.w; float fogo = step(15.5, f); f -= 16.0*fogo; float molhado = step(7.5, f); f -= 8.0*molhado; float chato = step(3.5, f); f -= 4.0*chato; float emite = step(1.5, f);
   float h = max(local.y, 0.0);
   float vento = sin(uT*1.7+aPos.x*1.3+aPos.z*0.9)*0.055 + sin(uT*3.3+aPos.x*2.7+aPos.z*3.1)*0.022
     + sin(uT*0.63+aPos.x*0.21)*0.04;
@@ -114,7 +114,7 @@ void main(){
   gl_Position = projectionMatrix*viewMatrix*vec4(mundo,1.0);
   vUv = aUv.xy + q*aUv.zw;
   vTint = aTint; vAdd = aAdd;
-  vF = vec3(aF.x, emite + 2.0*fogo, oculta);
+  vF = vec2(aF.x, emite + 2.0*fogo);
   // luz de borda: direção, na tela, das luzes em volta
   vec3 meio = aPos.xyz + vec3(0.0,0.7,0.0); vec2 dir = vec2(0.0); vec3 cor = vec3(0.0);
   for(int i=0;i<${MAX_LUZ};i++){
@@ -129,17 +129,12 @@ void main(){
   vRim = cor*min(1.0, length(dir)*2.2)*(1.0-chato);
   vNuvem = nuvem(aPos.xz);
   vIlha = ilha(vWp.xz);
-  vOculta = 0.0;
-  // tampa quem joga o que está na frente; o que é alto e está logo atrás também abre, para se ver o chão e os troncos em volta
-  if(oculta>0.5){
-    vec4 c = projectionMatrix*viewMatrix*vec4(aPos.xyz,1.0); float yb = (c.y*0.5+0.5)*uRes.y;
-    if(yb < uJog.w + uJog.z*0.6) vOculta=1.0;
-  }
+  vOculta = aPos.w;
 }`;
 
 const FS = /* glsl */ `
 uniform sampler2D uDia; uniform sampler2D uNoite; uniform float uSoGlow; uniform vec4 uJog;
-varying vec2 vUv; varying vec3 vWp; varying vec4 vTint; varying vec4 vAdd; varying vec3 vF; varying vec2 vDirUv;
+varying vec2 vUv; varying vec3 vWp; varying vec4 vTint; varying vec4 vAdd; varying vec2 vF; varying vec2 vDirUv;
 varying vec3 vRim; varying float vNuvem; varying float vOculta; varying vec3 vIlha; varying float vAgua;
 ${GLSL}
 ${GLSL_CHAMA}
@@ -158,14 +153,14 @@ void main(){
   float linha = vAgua + 0.025*sin(vWp.x*8.0 + uT*2.6);
   float dentro = 1.0 - smoothstep(-0.02, 0.02, linha);
   alfa *= mix(1.0, 0.3*smoothstep(-0.75, -0.05, linha), dentro);
-  if(vOculta>0.5){
-    // oval deitada: a vista alcança mais para os lados
-    float d = length((gl_FragCoord.xy - uJog.xy)*vec2(0.8, 1.0));
-    // a copa (o que está a mais de meio bloco do pé) quase some; o pé do tronco continua à vista
-    float resta = mix(0.6, 0.11, smoothstep(0.35, 0.95, vWp.y));
-    alfa *= mix(resta, 1.0, smoothstep(uJog.z*0.78, uJog.z*1.12, d));
+  if(vOculta>0.0){
+    // o objeto inteiro clareia por igual, e continua dando para ver o que é; o pé fica mais à vista que o alto
+    float resta = mix(0.6, 0.36, smoothstep(0.35, 0.95, vWp.y));
     float corpo = length((gl_FragCoord.xy - uJog.xy)*vec2(${n(NO_CORPO.lado)}, 1.0));
-    alfa *= mix(${n(NO_CORPO.sobra)}, 1.0, smoothstep(uJog.z*${n(NO_CORPO.de)}, uJog.z*${n(NO_CORPO.ate)}, corpo));
+    resta *= mix(${n(NO_CORPO.sobra)}, 1.0, smoothstep(uJog.z*${n(NO_CORPO.de)}, uJog.z*${n(NO_CORPO.ate)}, corpo));
+    // o contorno da mira é uma figura chapada por trás do desenho: some junto, senão aparece através dele
+    if(vAdd.a>0.99) resta = 0.0;
+    alfa *= mix(1.0, resta, vOculta);
   }
   // no avesso, o que a arte pinta de amarelo vivo (olhos, vidros) ou de azul de cristal é aceso por si
   float acesa = !noite || vF.y>0.5 ? 0.0 : max(smoothstep(0.27,0.42,t.g-t.b)*smoothstep(0.6,0.85,t.r), smoothstep(0.3,0.45,t.b-t.r)*smoothstep(0.75,0.85,t.b));

@@ -95,23 +95,25 @@ export function casaEm(t, x, z) {
   return casa;
 }
 
+const lim = (par, s) => par[s.baixo ? 1 : 0];
+// o bloco { x, z, alto } está na frente da pessoa e sobe até o corpo dela? `lado`: até onde ele conta para os lados
+export function cobre(o, s, { F, R, seno }, quem, lado = COBRE.lado) {
+  const dx = o.x + 0.5 - quem.x;
+  const dz = o.z + 0.5 - quem.z;
+  const d = -(dx * F.x + dz * F.z);
+  return d > 0 && Math.abs(dx * R.x + dz * R.z) < lim(lado, s) && o.alto - d * seno > lim(COBRE.sobra, s);
+}
+export const andar = (s, dt) => (s.k = s.baixo ? Math.min(1, s.k + dt / DURA) : Math.max(0, s.k - dt / DURA));
+
 // decide o que fica baixo para quem está em `quem`, com a câmera { F, R, seno }
 export function escolher(casa, camera, quem) {
-  const { F, R, seno } = camera;
-  const lim = (par, s) => par[s.baixo ? 1 : 0];
+  const { F } = camera;
   const dentro = (s) => {
     const f = lim(DENTRO, s);
     return quem.x > casa.x0 - f && quem.x < casa.x1 + 1 + f && quem.z > casa.z0 - f && quem.z < casa.z1 + 1 + f;
   };
-  // o bloco está na frente da pessoa e sobe até o corpo dela?
-  const cobre = (o, s) => {
-    const dx = o.x + 0.5 - quem.x;
-    const dz = o.z + 0.5 - quem.z;
-    const d = -(dx * F.x + dz * F.z);
-    return d > 0 && Math.abs(dx * R.x + dz * R.z) < lim(COBRE.lado, s) && o.alto - d * seno > lim(COBRE.sobra, s);
-  };
   const tampa = new Set();
-  for (const o of casa.blocos.values()) for (const s of o.partes) if (!tampa.has(s) && cobre(o, s)) tampa.add(s);
+  for (const o of casa.blocos.values()) for (const s of o.partes) if (!tampa.has(s) && cobre(o, s, camera, quem)) tampa.add(s);
   casa.lados.forEach((s, i) => {
     const vira = -(DIRS[i][0] * F.x + DIRS[i][1] * F.z);
     s.quer = tampa.has(s) || (vira > lim(VIRA, s) && dentro(s));
@@ -132,7 +134,7 @@ export function passoDaCasa(casa, camera, quem, t) {
   const longe = !quem || quem.x < casa.x0 - 5 || quem.x > casa.x1 + 6 || quem.z < casa.z0 - 5 || quem.z > casa.z1 + 6;
   if (longe) for (const s of partes) s.baixo = false;
   else escolher(casa, camera, quem);
-  for (const s of partes) s.k = s.baixo ? Math.min(1, s.k + dt / DURA) : Math.max(0, s.k - dt / DURA);
+  for (const s of partes) andar(s, dt);
 }
 
 // a altura de um bloco agora. No canto manda o lado mais alto: a parede de trás termina inteira
