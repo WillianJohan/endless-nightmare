@@ -1,0 +1,73 @@
+/* Morte, pausa, religando e vire o aparelho. */
+.morte {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 4, 12, 0.7);
+  text-align: center;
+  animation: apaga 0.8s ease-out;
+}
+@keyframes apaga {
+  from {
+    opacity: 0;
+  }
+}
+.morte .rasgo {
+  width: 62rem;
+  padding: 3.6rem 4rem;
+  display: grid;
+  gap: 1.2rem;
+  box-shadow: 0 1.2rem 0 #0008;
+}
+.morte h1 {
+  font-size: 7rem;
+  color: var(--vermelho);
+}
+.morte .causa {
+  font: 3rem Londrina;
+}
+.morte .conta {
+  font: 3.4rem Londrina;
+}
+#faixa {
+  display: none;
+  position: fixed;
+  z-index: 15;
+  left: 0;
+  right: 0;
+  top: 38%;
+  padding: 14px;
+  background: rgba(23, 18, 26, 0.85);
+  color: #fff6e2;
+  text-align: center;
+  font-size: 24px;
+}
+.pausado #faixa,
+.sem-sinal #faixa {
+  display: block;
+}
+.pausado #faixa::after {
+  content: 'Pausado por quem criou o mundo';
+}
+.sem-sinal #faixa::after {
+  content: 'Conexão perdida. Tentando de novo…';
+}
+#deitar {
+  display: none;
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .jogando.toque #deitar {
+    display: grid;
+    place-content: center;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--k);
+    color: #fff6e2;
+    font: 30px Londrina;
+    text-align: center;
+    padding: 30px;
+  }
+}
