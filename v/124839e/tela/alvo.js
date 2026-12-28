@@ -1,7 +1,6 @@
 // Com o que dá para mexer aqui perto, e o que o botão de usar faz com isso.
 import { ferramentaNaBolsa, pede, serveNa } from '../nucleo/corte.js';
 import { receitaDoFogo, temPronto } from '../nucleo/forno.js';
-import { escadaLeva } from '../nucleo/andares.js';
 import { naCaverna } from '../nucleo/cavernas.js';
 import { ITENS, PECAS } from '../nucleo/dados/itens.js';
 import { BICHOS } from '../nucleo/dados/bichos.js';
@@ -85,8 +84,6 @@ export function acharAlvo() {
                   ? 'Fabricar'
                   : f.imbui
                     ? 'Usar'
-                  : f.sobe && !escadaLeva(t, p)
-                    ? 'Subir'
                   : f.escreve
                     ? 'Escrever'
                     : p.tipo === 'cama'
@@ -100,7 +97,7 @@ export function acharAlvo() {
             p,
             verbo,
             pena: verbo ? 0 : 0.9,
-            texto: pronto ? `Pegar ${prontos(p)}` : `${verbo ? `${verbo} ${f.nome.toLowerCase()} · ` : ''}segure para desmontar`,
+            texto: pronto ? `Pegar ${prontos(p)}` : `${f.sobe ? 'Suba andando · ' : ''}${verbo ? `${verbo} ${f.nome.toLowerCase()} · ` : ''}segure para desmontar`,
             curto: verbo || 'Desmontar',
             alto: Math.min(2.2, f.h > 1 ? 2.2 : 1.2),
           });

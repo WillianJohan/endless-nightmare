@@ -9,6 +9,7 @@ import { saquear } from '../lugares/saque.js';
 import { batidas, cortar, ferramentaNaBolsa, pede, selada, serveNa } from '../corte.js';
 import { atravessar } from '../cavernas.js';
 import { escadaLeva } from '../andares.js';
+import { parDaPorta } from '../casa.js';
 import { num, perto, alcanca } from './comum.js';
 
 export const USAR = {
@@ -82,7 +83,7 @@ export const USAR = {
       if (!p || !alcanca(j, p)) return false;
       if (PECAS[p.tipo].sobe) {
         // sobe-se andando; usar só responde por que ela ainda não leva a lugar nenhum
-        if (!escadaLeva(m.terreno, p)) m.evento('recusou', j.x, j.z, { j: j.id, motivo: 'escadaSemTeto' });
+        if (!escadaLeva(m.terreno, p)) m.evento('recusou', j.x, j.z, { j: j.id, motivo: 'escadaSemSubida' });
         return false;
       }
       const colhe = PECAS[p.tipo].colhe;
@@ -97,8 +98,12 @@ export const USAR = {
         return true;
       }
       if (PECAS[p.tipo].porta) {
-        if (p.aberto && m.vivos.some((o) => distPeca(p, o.x, o.z) < GENTE.raio)) return false;
-        p.aberto = !p.aberto;
+        const { par } = parDaPorta(m.terreno, p);
+        const folhas = par ? [p, par] : [p];
+        const abre = !p.aberto;
+        if (!abre && folhas.some((f) => m.vivos.some((o) => distPeca(f, o.x, o.z) < GENTE.raio))) return false;
+        for (const f of folhas) f.aberto = abre;
+        if (par) m.terreno.pecaMudou(par);
         j.recarga = 0.3;
         m.terreno.pecaMudou(p);
         m.evento('portao', p.x + 0.5, p.z + 0.5);

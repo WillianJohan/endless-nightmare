@@ -72,7 +72,26 @@ function porta(g, m) {
     botao(g, x + 47, y - 52, 4.2, '#e8b64c', '#f6d78a');
   });
 }
+// uma folha da porta dupla: a moldura só na ponta de fora, a maçaneta na do meio. A `segunda` é a espelhada
+function portaDupla(g, m, segunda) {
+  FUNDO[m](g);
+  porBloco((x) => {
+    const y = -F;
+    const e = (a, w = 0) => x + (segunda ? 64 - a - w : a);
+    chapa(g, e(5, 59), y - 104, 59, 104 + F, K);
+    chapa(g, e(7, 57), y - 102, 57, 102 + F, c(MOLDURA[m]));
+    for (let k = 0; k < 3; k++) chapa(g, e(11 + k * 17.3, 15.8), y - 98, 15.8, 98 + F, c(['#b5453e', '#a53c38', '#bf5046'][k]));
+    for (const q of [22, 76]) {
+      chapa(g, e(11, 50.4), y - q - 8, 50.4, 8, c(m === 'pedra' ? '#5d6274' : '#7b4b34'));
+      for (const p of [16, 34, 52]) ov(g, e(p), y - q - 4, 1.8, 1.8, K, 0);
+    }
+    chapa(g, e(62.4, 1.6), y - 102, 1.6, 102 + F, K); // onde as duas se encostam
+    botao(g, e(54), y - 52, 4.2, '#e8b64c', '#f6d78a');
+  });
+}
 for (const m of ['madeira', 'pedra']) {
+  desenho(`casa.portaDupla1.${m}`, (g) => portaDupla(g, m, false), { contorno: 0 });
+  desenho(`casa.portaDupla2.${m}`, (g) => portaDupla(g, m, true), { contorno: 0 });
   desenho(`casa.parede.${m}`, (g) => FUNDO[m](g), { contorno: 0 });
   desenho(`casa.janela.${m}`, (g) => janela(g, m), { contorno: 0 });
   desenho(`casa.porta.${m}`, (g) => porta(g, m), { contorno: 0 });

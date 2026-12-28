@@ -3,9 +3,9 @@ import { ITENS, PECAS } from '../dados/itens.js';
 import { chaveDe, distPeca, medidas } from '../terreno.js';
 import { novo, temTudo } from '../bolsa.js';
 import { imbuivel } from '../encantos.js';
-import { ALCANCE_OBRA, LETRAS } from '../dados/regras.js';
+import { ALCANCE_OBRA, GENTE, LETRAS } from '../dados/regras.js';
 import { texto } from '../salvo/comum.js';
-import { chaveBeira, custoDe } from '../casa.js';
+import { MEIA, chaveBeira, custoDe, parDaPorta } from '../casa.js';
 import { cobrir, normal, porqueFica, soltarTetos } from './telhado.js';
 import { alcanca, bausPerto, pagar, temOficina, tudoDe } from './comum.js';
 
@@ -42,7 +42,9 @@ export const OBRA = {
     const baus = bausPerto(m.terreno, j);
     if (!temOficina(m, j, d) || !temTudo(tudoDe(j, baus), d.receita)) return false;
     if (!m.terreno.cabe(c.p, c.x, c.z, m.tempo, g)) return false;
-    const motivo = !d.passa && ocupado(m, m2, c.x, c.z);
+    // parede bem onde a pessoa está: ela dá um passo para o lado em que já estava
+    const desvio = d.beira ? sairDaLinha(m, j, c.x, c.z, g) : null;
+    const motivo = !d.passa && ocupado(m, m2, c.x, c.z, desvio && j);
     if (motivo) {
       m.evento('recusou', j.x, j.z, { j: j.id, motivo });
       return false;
@@ -63,6 +65,10 @@ export const OBRA = {
     if (d.usos) p.usos = d.usos;
     if (d.colhe || d.minera) p.desde = m.tempo;
     assentar(m, p);
+    // porta nova ao lado de uma aberta: as duas ficam do mesmo jeito
+    const { par } = parDaPorta(m.terreno, p);
+    if (par?.aberto) p.aberto = true;
+    if (desvio) Object.assign(j, desvio, { corrige: (j.corrige ?? 0) + 1 });
     m.evento('construiu', c.x + m2.w / 2, c.z + m2.h / 2, { j: j.id, tipo: c.p });
     j.v++;
     return true;
@@ -134,8 +140,18 @@ function assentar(m, p) {
   for (let z = p.z; z < p.z + h; z++) for (let x = p.x; x < p.x + w; x++) if (m.terreno.coisaEm(x, z, m.tempo)) m.terreno.tirar(x, z, -1);
   m.terreno.por(p);
 }
-function ocupado(m, d, x, z) {
+// para onde `j` vai se esta beirada passar por cima de quem constrói; null se não passa ou se não há lugar
+function sairDaLinha(m, j, x, z, g) {
+  const longe = MEIA + GENTE.raio + 0.02;
+  const [lado, ao] = g ? [j.x - x, j.z - z] : [j.z - z, j.x - x];
+  if (Math.abs(lado) >= longe || ao < -GENTE.raio || ao > 1 + GENTE.raio) return null;
+  const novo = (lado < 0 ? -1 : 1) * longe;
+  const vai = g ? { x: x + novo, z: j.z } : { x: j.x, z: z + novo };
+  return m.terreno.solido(vai.x, vai.z, GENTE.raio * 0.9, m.tempo, 'nada') ? null : vai;
+}
+// `menos`: quem vai sair do lugar não conta
+function ocupado(m, d, x, z, menos = null) {
   const dentro = (c, r) => c.x > x - r && c.x < x + d.w + r && c.z > z - r && c.z < z + d.h + r;
   if ([...m.bichos.values()].some((b) => !b.sumido && dentro(b, 0.2))) return 'bicho';
-  return m.presentes.some((j) => !j.morto && dentro(j, 0.25)) && 'gente';
+  return m.presentes.some((j) => j !== menos && !j.morto && dentro(j, 0.25)) && 'gente';
 }

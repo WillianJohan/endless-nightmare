@@ -1,10 +1,10 @@
 // A simulação inteira. Só o dono do mundo roda isto; não sabe nada de tela nem de rede.
-import { soltarTetos } from './comandos/telhado.js';
+import { cairDe, quedaDe, soltarTetos } from './comandos/telhado.js';
 import { doForno } from './forno.js';
 import { ARMADURA, CHUNK, VIVOS, DESCARTE, GENTE, GERADOR, LUGARES, LUZ_MARGEM, CURA, RENASCER, diaDe, ehNoite } from './dados/regras.js';
 import { abrirEspaco } from './bichos.js';
 import { ITENS, PECAS } from './dados/itens.js';
-import { cairDoAndar, gentePresaPor, noTerreo } from './andares.js';
+import { cairDoAndar, gentePresaPor, noAlto, noTerreo, perdem } from './andares.js';
 import { Terreno, chaveDe } from './terreno.js';
 import { novo, por } from './bolsa.js';
 import { skinValida } from './dados/skins.js';
@@ -156,9 +156,11 @@ export class Mundo {
     const presos = PECAS[p.tipo].sobe ? gentePresaPor(this, p) : [];
     for (const e of p.itens ?? []) if (e) this.largar(e, p.x + 0.5, z, 1.2);
     for (const [i, n] of [...Object.entries(p.pegou ?? {}), ...doForno(p)]) this.largar(novo(i, n), p.x + 0.5, z, 0.6);
+    const quadrados = perdem(this.terreno, p);
     this.terreno.tirarPeca(p);
+    cairDe(this, quadrados, quedaDe(p, desce));
     soltarTetos(this, p, desce);
-    cairDoAndar(this, presos);
+    cairDoAndar(this, presos.filter((j) => noAlto(j.z)));
     for (const j of Object.values(this.jogadores)) if (j.dorme === p.id) j.dorme = null;
   }
 

@@ -6,6 +6,7 @@ import { bausPerto, tudoDe } from '../nucleo/comandos.js';
 import { ALCANCE_OBRA } from '../nucleo/dados/regras.js';
 import { distPeca, medidas } from '../nucleo/terreno.js';
 import { COMODO } from '../nucleo/dados/pecas/casa.js';
+import { noAlto, temChao } from '../nucleo/andares.js';
 import { beirasDe, celasDo, chaveBeira, comodo, custoDe, telhadoDe } from '../nucleo/casa.js';
 import * as som from './som.js';
 import { MONTADA, DIRS, LIGA } from './cena/cercas.js';
@@ -18,11 +19,23 @@ const EMPECILHOS = {
   agua: ['tem água aqui', 'Tem água aqui. Ponha chão antes: está na aba Chão do livro.'],
   peca: ['já tem algo aqui', 'Já tem uma construção aqui.'],
   aberto: ['cômodo aberto ou grande demais', `Feche as paredes em volta, com porta e tudo. Um telhado cobre até ${COMODO} quadrados.`],
-  apoio: ['sem apoio embaixo', 'Aqui em cima só dá para construir sobre um cômodo coberto.'],
+  apoio: ['ponha chão antes', 'Aqui em cima, ponha chão antes: está na aba Chão do livro. Ele começa na escada ou em cima de uma parede.'],
+  alto: ['a casa não sobe mais', 'A casa vai até o terceiro andar.'],
+  emCima: ['tem algo no andar de cima', 'A escada sai no andar de cima. Tire antes o chão ou o móvel que está ali.'],
   material: ['falta material', 'Falta material para cobrir o cômodo inteiro.'],
   coisa: ['tem algo no caminho', 'Tire antes o que está no lugar da obra.'],
 };
 
+// no andar de cima o chão começa colado em quem está lá: o primeiro quadrado sem chão na direção do olhar, ou null
+function semChaoAdiante(tipo) {
+  const { corpo, partida } = estado;
+  if (!PECAS[tipo].piso || !noAlto(corpo.z)) return null;
+  for (let d = 0.5; d < 4.5; d += 0.5) {
+    const [x, z] = [Math.floor(corpo.x + Math.cos(corpo.a) * d), Math.floor(corpo.z + Math.sin(corpo.a) * d)];
+    if (!temChao(partida.terreno, x, z)) return { x: x + 0.5, z: z + 0.5 };
+  }
+  return null;
+}
 export function construir(o) {
   const { controles, painel } = app;
   if (o === null) {
@@ -34,6 +47,7 @@ export function construir(o) {
     if (!o) return;
     // cerca, portão e muro viram um quarto de volta; o resto espelha
     // na beirada, virar escolhe a outra linha do quadrado e a prende
+    o.virou = true;
     if (PECAS[o.tipo].beira) o.trava = 1 - ((o.g ?? 0) & 1);
     else if (MONTADA.has(o.tipo)) o.g = ((o.g ?? 0) + 1) & 3;
     else o.v = !o.v;
@@ -87,7 +101,7 @@ export function construir(o) {
     tipo: o,
     v: false,
     mira: controles.toque
-      ? { x: estado.corpo.x + Math.cos(estado.corpo.a) * (1.4 + d.w / 2), z: estado.corpo.z + Math.sin(estado.corpo.a) * (1.4 + d.h / 2) }
+      ? semChaoAdiante(o) ?? { x: estado.corpo.x + Math.cos(estado.corpo.a) * (1.4 + d.w / 2), z: estado.corpo.z + Math.sin(estado.corpo.a) * (1.4 + d.h / 2) }
       : null,
   };
   mirarObra();
@@ -136,6 +150,19 @@ function adiante(x, z) {
   const deLado = Math.abs(dx) > Math.abs(dz);
   return { x: x + 0.5 + (deLado ? Math.sign(dx) : 0), z: z + 0.5 + (deLado ? 0 : Math.sign(dz)) };
 }
+// a escada nasce subindo para longe de quem a põe, com o pé do lado da pessoa; onde não couber assim, tenta as outras direções
+const SOBE = [[0, -1], [-1, 0], [0, 1], [1, 0]];
+function apontarEscada(dx, dz) {
+  const o = estado.obra;
+  if (!PECAS[o.tipo].sobe || o.virou || o.move) return;
+  const { terreno, tempo } = estado.partida;
+  const rumos = [0, 1, 2, 3].sort((a, b) => SOBE[b][0] * dx + SOBE[b][1] * dz - (SOBE[a][0] * dx + SOBE[a][1] * dz));
+  const cabe = (g) => {
+    const d = medidas({ tipo: o.tipo, g });
+    return !terreno.empecilho(o.tipo, Math.round(estado.corpo.x + dx - d.w / 2), Math.round(estado.corpo.z + dz - d.h / 2), tempo, g);
+  };
+  o.g = rumos.find(cabe) ?? rumos[0];
+}
 export function mirarObra() {
   const { cena, controles } = app;
   const d = medidas(estado.obra);
@@ -151,7 +178,7 @@ export function mirarObra() {
     const [ax, ay] = estado.obra.ajuste;
     const t = cena.angulo;
     // a que já estava de pé sai de onde está
-    const de = fixa ?? {
+    const de = fixa ?? semChaoAdiante(estado.obra.tipo) ?? {
       x: estado.corpo.x + Math.cos(estado.corpo.a) * (1 + d.w / 2),
       z: estado.corpo.z + Math.sin(estado.corpo.a) * (1 + d.h / 2),
     };
@@ -166,6 +193,8 @@ export function mirarObra() {
     dx *= max / q;
     dz *= max / q;
   }
+  apontarEscada(dx, dz);
+  Object.assign(d, medidas(estado.obra));
   estado.obra.x = Math.round(estado.corpo.x + dx - d.w / 2);
   estado.obra.z = Math.round(estado.corpo.z + dz - d.h / 2);
   if (PECAS[estado.obra.tipo].beira) {
@@ -177,7 +206,7 @@ export function mirarObra() {
     j.x > estado.obra.x - 0.25 && j.x < estado.obra.x + d.w + 0.25 && j.z > estado.obra.z - 0.25 && j.z < estado.obra.z + d.h + 0.25;
   const bicho = !PECAS[estado.obra.tipo].passa && estado.partida.bichos.some((b) => !b.sumido && !BICHOS[b.tipo]?.voa && dentro(b));
   const emCima = (j) => j.on && !j.morto && j.id !== estado.partida.eu.id && dentro(j);
-  const gente = !PECAS[estado.obra.tipo].passa && (dentro(estado.corpo) || estado.partida.jogadores.some(emCima));
+  const gente = !PECAS[estado.obra.tipo].passa && ((!PECAS[estado.obra.tipo].beira && dentro(estado.corpo)) || estado.partida.jogadores.some(emCima));
   estado.obra.motivo = bicho ? 'Tem um bicho no lugar da obra.' : gente ? 'Tem gente no lugar da obra.' : null;
   const { tipo, x, z, g, move } = estado.obra;
   estado.obra.empecilho = estado.partida.terreno.empecilho(tipo, x, z, estado.partida.tempo, g, move);

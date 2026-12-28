@@ -4,7 +4,7 @@ import { ALCANCE_OBRA } from '../dados/regras.js';
 import { chaveDe, distPeca } from '../terreno.js';
 import { comodo, custoDe, firme, telhadoDe, tetosDa } from '../casa.js';
 import { novo, temTudo } from '../bolsa.js';
-import { ANDAR, cairDoAndar, descerSoltos, emCimaDo, gentePresaPor, seguraAndar } from '../andares.js';
+import { ANDAR, cairDoAndar, descerSoltos, emCimaDe, gentePresaPor, noAlto, perdem } from '../andares.js';
 import { bausPerto, temOficina, tudoDe } from './comum.js';
 
 // a direção escolhida; sem ela, a peça se ajeita. Na beirada só há duas
@@ -30,9 +30,14 @@ export function cobrir(m, j, c, gastar) {
 // tirar `p` derrubaria algo ou alguém do andar de cima? Então devolve o motivo da recusa
 export function porqueFica(m, p) {
   const d = PECAS[p.tipo];
-  if (d.sobe) return gentePresaPor(m, p).some((j) => j.on) ? 'genteEmCima' : null;
-  const caem = d.teto ? [p] : d.beira ? [...tetosDa(m.terreno, p)].filter((t) => !firme(m.terreno, t, p)) : [];
-  return caem.some((t) => seguraAndar(m, t)) ? 'seguraAndar' : null;
+  if (d.sobe && gentePresaPor(m, p).some((j) => j.on)) return 'genteEmCima';
+  const tetos = d.beira ? [...tetosDa(m.terreno, p)].filter((t) => !firme(m.terreno, t, p)) : [];
+  for (const q of [p, ...tetos]) {
+    const { pecas, gente } = emCimaDe(m, perdem(m.terreno, q));
+    if (gente.some((j) => j.on)) return 'genteEmCima';
+    if (pecas.some((o) => o.id !== p.id)) return 'seguraAndar';
+  }
+  return null;
 }
 // saiu a parede `p`: o telhado que ficou sem apoio cai, e metade do material fica no chão. `desce`: de quanto a queda é
 export function soltarTetos(m, p, desce = 0) {
@@ -40,21 +45,30 @@ export function soltarTetos(m, p, desce = 0) {
   for (const teto of tetosDa(m.terreno, p)) if (!firme(m.terreno, teto)) derrubarTeto(m, teto, desce);
 }
 export function derrubarTeto(m, teto, desce = 0) {
-  const { pecas, gente, soltos } = emCimaDo(m, teto);
-  const mais = desce + ANDAR;
+  if (!m.terreno.peca(teto.id)) return;
+  const quadrados = perdem(m.terreno, teto);
+  const fora = new Set(quadrados.map(String));
+  const vaos = teto.celas.map(([a, b]) => [teto.x + a, teto.z + b + ANDAR]).filter((q) => !fora.has(q.join()) && !m.terreno.temPiso(q[0], q[1]));
   m.terreno.tirarPeca(teto);
   sobras(m, teto, teto.x + teto.celas[0][0], teto.z + teto.celas[0][1] - desce);
   m.evento('caiu', teto.x + teto.w / 2, teto.z + teto.h / 2, { tipo: teto.tipo });
+  cairDe(m, quadrados, desce + ANDAR, vaos);
+}
+// estes quadrados do andar de cima perderam o chão: o que há neles desce, com o que havia dentro inteiro e metade do material
+export function cairDe(m, quadrados, mais, vaos = []) {
+  if (!quadrados.length) return;
+  const { pecas, gente, soltos } = emCimaDe(m, quadrados, vaos);
   cairDoAndar(m, gente, mais);
   descerSoltos(m, soltos, mais);
-  // o que estava em cima vem junto: o que havia dentro inteiro, e metade do material
   for (const q of pecas.filter((o) => PECAS[o.tipo].teto)) derrubarTeto(m, q, mais);
   for (const q of pecas) {
-    if (PECAS[q.tipo].teto) continue;
+    if (PECAS[q.tipo].teto || !m.terreno.peca(q.id)) continue; // outra queda pode já o ter levado
     m.derrubar(q, mais);
     sobras(m, q, q.x, q.z - mais);
   }
 }
+// o que perde o chão quando `p` sai por queda: o do andar dela, se é chão de lá, ou o de cima
+export const quedaDe = (p, desce) => (PECAS[p.tipo].piso && noAlto(p.z) ? desce || ANDAR : desce + ANDAR);
 function sobras(m, p, x, z) {
   for (const [i, n] of Object.entries(custoDe(p))) if (n > 1) m.largar(novo(i, Math.floor(n / 2)), x + 0.5, z + 0.5, 0.6);
 }

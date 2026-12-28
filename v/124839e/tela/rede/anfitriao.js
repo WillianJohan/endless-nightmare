@@ -4,7 +4,7 @@ import { PASSO, CHUNK, VIVOS, GENTE } from '../../nucleo/dados/regras.js';
 import { viajantePublico, viajantesNoMundo } from '../../nucleo/viajantes.js';
 import { pulsar } from './pulso.js';
 
-export const VERSAO = 18;
+export const VERSAO = 19;
 const SINAL = 2000; // de quanto em quanto se diz à visita que o dono continua aqui, mesmo pausado
 const ENVIO = 0.1;
 const VISTA = 46;

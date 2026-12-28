@@ -19,7 +19,6 @@ jobs:
         include:
           - { sistema: windows-latest, arquivo: EndlessNightmare-win.exe }
           - { sistema: ubuntu-latest, arquivo: EndlessNightmare-linux.AppImage }
-          - { sistema: macos-latest, arquivo: EndlessNightmare-mac.dmg }
     runs-on: ${{ matrix.sistema }}
     timeout-minutes: 30
     defaults:
@@ -41,19 +40,13 @@ jobs:
       - name: Provar no Linux
         if: runner.os == 'Linux'
         run: xvfb-run -a ./dist/${{ matrix.arquivo }} --appimage-extract-and-run --prova --no-sandbox --enable-unsafe-swiftshader
-      - name: Provar no Mac
-        if: runner.os == 'macOS'
-        run: |
-          hdiutil attach dist/${{ matrix.arquivo }} -mountpoint /tmp/jogo -nobrowse
-          codesign --verify --deep --strict "/tmp/jogo/Endless Nightmare.app"
-          "/tmp/jogo/Endless Nightmare.app/Contents/MacOS/Endless Nightmare" --prova --enable-unsafe-swiftshader
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ runner.os }}
           path: computador/dist/${{ matrix.arquivo }}
           if-no-files-found: error
           retention-days: 3
-  # só sai se os três sistemas passaram
+  # só sai se Windows e Linux passaram
   lancar:
     needs: montar
     runs-on: ubuntu-latest
@@ -74,3 +67,33 @@ jobs:
           gh release create "v$VERSAO" pronto/* --target "$GITHUB_SHA" --latest --title "Endless Nightmare $VERSAO" --notes "Baixe o arquivo do seu sistema. No Windows e no Mac o sistema avisa que não conhece quem fez o jogo, porque ele ainda não é assinado."
       # ficam as três últimas versões
       - run: gh release list --limit 50 --json tagName --jq '.[3:][].tagName' | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done
+  # o GitHub às vezes não tem Mac livre e desiste: por isso ele entra depois, na versão que já saiu, sem segurar os outros
+  mac:
+    needs: lancar
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: computador
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26 }
+      - run: npm ci
+      - run: npm run preparar
+      - run: npm run montar
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Provar no Mac
+        run: |
+          hdiutil attach dist/EndlessNightmare-mac.dmg -mountpoint /tmp/jogo -nobrowse
+          codesign --verify --deep --strict "/tmp/jogo/Endless Nightmare.app"
+          "/tmp/jogo/Endless Nightmare.app/Contents/MacOS/Endless Nightmare" --prova --enable-unsafe-swiftshader
+      - run: |
+          VERSAO=$(sed -n 's/.*name="versao" content="\([0-9.]*\)".*/\1/p' ../index.html)
+          gh release upload "v$VERSAO" dist/EndlessNightmare-mac.dmg --clobber

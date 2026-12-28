@@ -1,7 +1,7 @@
 // O laço de cada quadro: andar, atacar, usar, simular, desenhar e salvar de tempos em tempos.
 import { GENTE } from '../nucleo/dados/regras.js';
 import { velocidade } from '../nucleo/passo.js';
-import { alturaNaEscada, trocarDeAndar } from '../nucleo/andares.js';
+import { alturaNaEscada, lajeDe, noAlto, trocarDeAndar } from '../nucleo/andares.js';
 import { PECAS } from '../nucleo/dados/itens.js';
 import { distPeca } from '../nucleo/terreno.js';
 import { foco } from './interface/foco.js';
@@ -30,6 +30,16 @@ function avisarClima(c) {
 }
 
 const DEGRAU = 0.6; // na escada se anda mais devagar
+// quem chega em cima pela primeira vez e só acha a escada não sabe por onde começar
+let avisou = false;
+function avisarAndar(t) {
+  const { corpo } = estado;
+  if (avisou || !noAlto(corpo.z)) return;
+  const [x, z] = [Math.floor(corpo.x), Math.floor(corpo.z)];
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (lajeDe(t, x + i, z + j) || t.temPiso(x + i, z + j)) return;
+  avisou = true;
+  app.painel.aviso('Você está no andar de cima. Ponha chão a partir da escada, na aba Chão do livro, e construa aqui.');
+}
 let antes = performance.now();
 let conta = 0;
 let desde = antes;
@@ -102,7 +112,7 @@ export function quadro(agora) {
       estado.passo = 0;
       som.tocar(p.terreno.naAgua(corpo.x, corpo.z) ? 'bracada' : 'passo');
     }
-    trocarDeAndar(p.terreno, corpo);
+    if (trocarDeAndar(p.terreno, corpo)) avisarAndar(p.terreno);
     estado.envio += dt;
     if (estado.envio > 0.045 || !p.visita) {
       if (andou || corpo.pendente || corpo.giro !== corpo.a) {

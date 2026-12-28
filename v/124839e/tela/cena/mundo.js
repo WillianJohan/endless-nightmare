@@ -2,6 +2,7 @@
 // quando a versão dele muda e solta tudo o que ficou longe.
 import { CHUNK } from '../../nucleo/dados/regras.js';
 import { ANDAR, ANDARES, camadaDe } from '../../nucleo/andares.js';
+import { medidas } from '../../nucleo/terreno.js';
 import { malhaChao } from './chao.js';
 import { fichaCoisa, nomeCoisa, CHATOS, PLANTAS, RASTEIRO, MOITAS } from './fichas/coisas.js';
 import { MURO } from './casas.js';
@@ -11,6 +12,12 @@ const ALTAS = new Set(['arvore', 'pinheiro', 'salgueiro']);
 // os chunks deste lugar em cada andar
 const andaresDe = (cx, cz) =>
   camadaDe(cz * CHUNK) === 'caverna' ? [`${cx},${cz}`] : Array.from({ length: ANDARES + 1 }, (_, n) => `${cx},${cz + (n * ANDAR) / CHUNK}`);
+
+function chaoEmVolta(t, p) {
+  const { w, h } = medidas(p);
+  for (let z = p.z - 1; z <= p.z + h; z++) for (let x = p.x - 1; x <= p.x + w; x++) if (t.temPiso(x, z + ANDAR)) return true;
+  return false;
+}
 
 export class Mundo {
   constructor(cena, material) {
@@ -192,6 +199,8 @@ export class Mundo {
   #postos(t, r, itens, pisos) {
     for (const p of Object.values(r?.pecas ?? {})) {
       if (p.celas && pisos?.has(`${p.x + p.celas[0][0]},${p.z + p.celas[0][1]}`)) this.#assoalho(t, p, itens);
+      // sem telhado, a boca da escada só ganha corrimão quando há chão construído em volta
+      if (p.tipo === 'escada' && !pisos?.has(`${p.x},${p.z}`) && chaoEmVolta(t, p)) itens.push({ vao: { ...p, z: p.z + ANDAR }, x: p.x + 0.5, z: p.z + ANDAR + 0.5, raioTela: 4 });
       itens.push({ peca: p, x: p.x + (p.w ?? 0) / 2, z: p.z + (p.h ?? 0) / 2, raioTela: 6 + Math.max(p.w ?? 0, p.h ?? 0) / 2 });
     }
     for (const s of Object.values(r?.soltos ?? {})) itens.push({ solto: s, x: s.x, z: s.z, raioTela: 1.5 });

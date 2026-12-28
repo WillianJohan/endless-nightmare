@@ -1,6 +1,6 @@
 // A casa que se monta: paredes finas nas beiradas, o telhado de duas águas e a cama. Por dentro se vê tudo: com quem joga dentro do
 // cômodo (ou tampado pela casa), a parede do lado da câmera desce até o rodapé e o telhado some. É só desenho.
-import { MEIA, celasDo, chaveBeira, comodo } from '../../nucleo/casa.js';
+import { MEIA, celasDo, chaveBeira, comodo, parDaPorta } from '../../nucleo/casa.js';
 import { PECAS } from '../../nucleo/dados/itens.js';
 import { medidas } from '../../nucleo/terreno.js';
 import { DIRS } from './cercas.js';
@@ -78,14 +78,19 @@ function parede(pintor, p, op) {
   const g = p.g & 1;
   const alto = alturaDaParede(J, quem, p);
   const tipo = p.tipo.startsWith('porta') ? 'porta' : p.tipo.startsWith('janela') ? 'janela' : 'parede';
-  const folha = `casa.${tipo}.${material(p.tipo)}`;
+  const { par, segunda } = tipo === 'porta' ? parDaPorta(J.terreno, p) : {};
+  const folha = `casa.${tipo}${par && !p.aberto ? (segunda ? 'Dupla2' : 'Dupla1') : ''}.${material(p.tipo)}`;
   let caixa;
   if (p.aberto) {
     // a folha aberta gira na dobradiça e fica atravessada, para dentro da casa
     const t = J.terreno;
     const s = t.coberto(p.x + 0.5, p.z + 0.5) ? 1 : t.coberto(p.x + (g ? -0.5 : 0.5), p.z + (g ? 0.5 : -0.5)) || p.v ? -1 : 1;
     const [a, b] = [0.06, 0.94].map((q) => q * s).sort((q, r) => q - r);
-    caixa = g ? { x0: p.x + a, x1: p.x + b, z0: p.z, z1: p.z + 2 * MEIA } : { x0: p.x, x1: p.x + 2 * MEIA, z0: p.z + a, z1: p.z + b };
+    // na porta dupla cada folha gira na ponta de fora
+    const d = par && segunda ? 1 - 2 * MEIA : 0;
+    caixa = g
+      ? { x0: p.x + a, x1: p.x + b, z0: p.z + d, z1: p.z + d + 2 * MEIA }
+      : { x0: p.x + d, x1: p.x + d + 2 * MEIA, z0: p.z + a, z1: p.z + b };
   } else {
     // passa um tico da ponta só onde não segue reta: assim o canto fecha
     const segue = (d) => J.terreno.beiras?.get(g ? chaveBeira(p.x, p.z + d, 1) : chaveBeira(p.x + d, p.z, 0));
@@ -242,9 +247,12 @@ export function desenharVao(pintor, p) {
   const e = 0.05;
   // onde já há parede ela faz as vezes do corrimão
   const lados = DIRS.filter(([a, b]) => a !== dx || b !== dz).flatMap(([a, b]) => {
+    const deLado = a * dx + b * dz === 0;
     const g = a ? 1 : 0;
     const linha = a ? (a > 0 ? p.x + w : p.x) : b > 0 ? p.z + h : p.z;
     return Array.from({ length: a ? h : w }, (_, i) => i)
+      // a metade do alto fica aberta: por ali se sai também pelos lados
+      .filter((i) => !deLado || (dx + dz > 0 ? i === 0 : i === 1))
       .filter((i) => !pintor.J.terreno.beiras.has(a ? chaveBeira(linha, p.z + i, g) : chaveBeira(p.x + i, linha, g)))
       .map((i) => (a ? { x0: linha - e, x1: linha + e, z0: p.z + i, z1: p.z + i + 1 } : { x0: p.x + i, x1: p.x + i + 1, z0: linha - e, z1: linha + e }));
   });

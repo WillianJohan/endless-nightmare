@@ -123,8 +123,8 @@ export class Queda {
     const dados = this.tetos.value.image.data.fill(0);
     const volta = (v) => ((v % LADO) + LADO) % LADO;
     const m = LADO / 2 - 4;
-    if (terreno.tetos?.size)
-      for (let z = az - m; z < az + m; z++) for (let x = ax - m; x < ax + m; x++) if (terreno.tetos.has(`${x},${z}`)) dados[volta(z) * LADO + volta(x)] = aqui.has(`${x},${z}`) ? 255 : 128;
+    if (terreno.tetos?.size || terreno.pisos?.size)
+      for (let z = az - m; z < az + m; z++) for (let x = ax - m; x < ax + m; x++) if (terreno.coberto(x, z)) dados[volta(z) * LADO + volta(x)] = aqui.has(`${x},${z}`) ? 255 : 128;
     this.tetos.value.needsUpdate = true;
   }
   passo(alvo, origem, terreno, dentro, piso) {

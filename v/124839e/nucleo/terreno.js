@@ -4,7 +4,7 @@ import { COISAS } from './dados/biomas.js';
 import { PECAS } from './dados/itens.js';
 import { maisPedras } from './pedras.js';
 import { comCavernas, naCaverna } from './cavernas.js';
-import { lajeDe, noAlto, noTerreo, passaNaEscada, rumoDaEscada, vaoEm } from './andares.js';
+import { ANDAR, ANDARES, apoiado, camadaDe, noAlto, noTerreo, passaNaEscada, rumoDaEscada, temChao, vaoEm } from './andares.js';
 import { sitiosDe } from './fauna.js';
 import { MEIA, beirasDe, celasDo, chaveBeira, comodo, ladosDa } from './casa.js';
 import { criarGerador, sementeDe } from './gerador.js';
@@ -89,7 +89,7 @@ export class Terreno {
   }
   // rocha da caverna, ou o vazio em volta de um andar de cima
   fechado(x, z) {
-    return noAlto(z) ? !lajeDe(this, x, z) : this.#gerador.fechado(x, z);
+    return noAlto(z) ? !temChao(this, x, z) : this.#gerador.fechado(x, z);
   }
   // o guardião de lá já caiu? O selo quebrado fica no registro do chunk, que é salvo e vai pela rede
   cavernaLivre(x, z) {
@@ -246,13 +246,14 @@ export class Terreno {
   cabe(tipo, x, z, tempo, g, menos = null) {
     return !this.empecilho(tipo, x, z, tempo, g, menos);
   }
-  // o que impede a peça de ficar ali: 'longe', 'peca', 'agua', 'parede', 'apoio' ou 'coisa', e no telhado 'aberto' ou 'coberto'; null se cabe
+  // o que impede a peça de ficar ali: 'longe', 'peca', 'agua', 'parede', 'apoio', 'coisa', 'alto' ou 'emCima', e no telhado 'aberto' ou 'coberto'; null se cabe
   empecilho(tipo, x, z, tempo, g, menos = null) {
     if (PECAS[tipo].beira) return this.#naBeira(tipo, x, z, g, menos);
     if (PECAS[tipo].teto) return this.#semTeto(x, z);
     const d = medidas({ tipo, g });
     const { piso } = PECAS[tipo];
     const camada = this.#camada(tipo);
+    if (PECAS[tipo].sobe && (camadaDe(z) === 'caverna' || camadaDe(z) >= ANDARES)) return 'alto';
     for (let j = 0; j < d.h; j++) {
       for (let i = 0; i < d.w; i++) {
         const cx = x + i;
@@ -261,8 +262,14 @@ export class Terreno {
         if ((camada.get(`${cx},${cz}`) ?? menos) !== menos) return 'peca';
         // basta o meio do bloco estar fora da água: a margem cresce devagar, e uma ilha pequena é rasa inteira
         if (!piso && this.naAgua(cx + 0.5, cz + 0.5)) return 'agua';
-        if (this.fechado(cx + 0.5, cz + 0.5)) return noAlto(cz) ? 'apoio' : 'parede';
-        if (vaoEm(this, cx, cz)) return 'peca';
+        if (noAlto(cz) && piso) {
+          if (!apoiado(this, cx, cz, menos)) return 'apoio';
+        } else if (this.fechado(cx + 0.5, cz + 0.5)) return noAlto(cz) ? 'apoio' : 'parede';
+        const vao = vaoEm(this, cx, cz);
+        if (vao && vao !== menos) return 'peca';
+        // a escada sai no andar de cima: o lugar dela lá tem de estar livre
+        const la = `${cx},${cz + ANDAR}`;
+        if (PECAS[tipo].sobe && (this.celas.has(la) || this.pisos.has(la))) return 'emCima';
         const c = this.coisaEm(cx, cz, tempo);
         if (c && !c.tirado) return 'coisa';
         // peça grande não atravessa parede
@@ -304,9 +311,10 @@ export class Terreno {
     if (celas.some(([a, b]) => !this.chunks.has(chaveDe(a, b)))) return 'longe';
     return celas.some((c) => this.tetos.has(String(c))) ? 'coberto' : null;
   }
-  // debaixo de um telhado?
+  // debaixo de um telhado, ou do chão do andar de cima?
   coberto(x, z) {
-    return this.tetos.size > 0 && this.tetos.has(`${Math.floor(x)},${Math.floor(z)}`);
+    const [a, b] = [Math.floor(x), Math.floor(z)];
+    return this.tetos.has(`${a},${b}`) || (camadaDe(z) !== 'caverna' && this.pisos.has(`${a},${b + ANDAR}`));
   }
   // este chão segura alguma construção em cima da água? Sem ele, ela ficaria no ar
   sustenta(p) {

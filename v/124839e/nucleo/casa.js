@@ -66,3 +66,18 @@ export function custoDe(p) {
   const n = p.celas?.length ?? 1;
   return n === 1 ? receita : Object.fromEntries(Object.entries(receita).map(([i, q]) => [i, q * n]));
 }
+
+// ---- porta dupla: duas portas iguais lado a lado, na mesma linha, abrem e fecham juntas. Numa fila maior elas se juntam de duas em
+// duas, a contar da ponta. Devolve { par, segunda }: a outra folha (ou null) e se esta é a da direita, ou a de baixo
+export function parDaPorta(terreno, p) {
+  const g = p.g & 1;
+  const em = (k) => {
+    const q = terreno.beiras?.get(g ? chaveBeira(p.x, p.z + k, 1) : chaveBeira(p.x + k, p.z, 0));
+    return q?.tipo === p.tipo ? q : null;
+  };
+  if (!PECAS[p.tipo].beira || !PECAS[p.tipo].porta) return { par: null, segunda: false };
+  let antes = 0;
+  while (em(-antes - 1)) antes++;
+  const segunda = antes % 2 === 1;
+  return { par: em(segunda ? -1 : 1), segunda };
+}

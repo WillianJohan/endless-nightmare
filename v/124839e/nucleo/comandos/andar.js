@@ -27,7 +27,7 @@ export const ANDAR = {
     const extra = m.tempo < j.extraAte ? j.extra : 0;
     const pode = j.folga + extra;
     // a folga miúda é a sobra da conta quebrada de somar os passos do impulso
-    if (d > pode + 1e-6 || (c.s !== undefined && c.s !== (j.salto ?? 0)) || (!preso && barrado()) || (muda && !(trocarDeAndar(s, vai) && camadaDe(vai.z) === para))) {
+    if (d > pode + 1e-6 || (c.s !== undefined && c.s !== (j.salto ?? 0)) || (!preso && barrado()) || (muda && !(trocarDeAndar(s, vai, 0) && camadaDe(vai.z) === para))) {
       j.corrige = (j.corrige ?? 0) + 1;
       return false;
     }

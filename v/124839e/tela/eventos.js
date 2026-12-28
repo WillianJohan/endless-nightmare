@@ -33,7 +33,7 @@ const RECUSAS = {
   dormindo: 'Tem gente dormindo aí.',
   seguraAndar: 'Isto segura o andar de cima. Tire antes o que está lá.',
   genteEmCima: 'Tem gente lá em cima, e só há esta escada.',
-  escadaSemTeto: 'A escada precisa de um telhado em cima dela: ele vira o chão do andar de cima.',
+  escadaSemSubida: 'Daqui a escada não sobe: a casa vai só até o terceiro andar.',
   sustenta: 'Este chão segura uma construção em cima da água. Tire ela antes.',
 };
 const MEUS = new Set(['morreu', 'pegou', 'vestiu', 'comeu', 'fabricou', 'escuro', 'dormiu', 'apagou', 'carregou', 'entrouCaverna', 'saiuCaverna', 'despencou', 'selada']);
