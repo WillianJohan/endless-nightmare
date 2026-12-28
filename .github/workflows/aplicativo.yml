@@ -74,9 +74,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     defaults:
       run:
         shell: bash
@@ -94,6 +91,10 @@ jobs:
           hdiutil attach dist/EndlessNightmare-mac.dmg -mountpoint /tmp/jogo -nobrowse
           codesign --verify --deep --strict "/tmp/jogo/Endless Nightmare.app"
           "/tmp/jogo/Endless Nightmare.app/Contents/MacOS/Endless Nightmare" --prova --enable-unsafe-swiftshader
-      - run: |
+      # a chave fica só aqui: com ela à vista, o empacotador tenta preparar um envio por conta própria e quebra
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
           VERSAO=$(sed -n 's/.*name="versao" content="\([0-9.]*\)".*/\1/p' ../index.html)
           gh release upload "v$VERSAO" dist/EndlessNightmare-mac.dmg --clobber

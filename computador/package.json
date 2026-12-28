@@ -12,6 +12,7 @@
     "montar": "electron-builder --publish never"
   },
   "build": {
+    "publish": null,
     "appId": "io.github.willianjohan.endlessnightmare",
     "artifactName": "EndlessNightmare-${os}.${ext}",
     "files": [
