@@ -1,0 +1,61 @@
+{
+  "name": "endless-nightmare",
+  "productName": "Endless Nightmare",
+  "version": "0.1.0",
+  "description": "Sobrevivência num mundo infinito que vira do avesso toda noite",
+  "author": "Endless Nightmare",
+  "private": true,
+  "type": "module",
+  "main": "principal.mjs",
+  "scripts": {
+    "preparar": "node preparar.mjs",
+    "montar": "electron-builder --publish never"
+  },
+  "build": {
+    "appId": "io.github.willianjohan.endlessnightmare",
+    "artifactName": "EndlessNightmare-${os}.${ext}",
+    "files": [
+      "principal.mjs",
+      "jogo/**"
+    ],
+    "electronLanguages": [
+      "pt-BR",
+      "en-US",
+      "pt_BR",
+      "en"
+    ],
+    "icon": "jogo/icones/512.png",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": "x64"
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": "x64"
+        }
+      ],
+      "category": "Game"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": "universal"
+        }
+      ],
+      "category": "public.app-category.games",
+      "identity": "-",
+      "hardenedRuntime": false
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}

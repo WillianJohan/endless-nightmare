@@ -1,0 +1,216 @@
+// O combate de gente: combo, golpe pesado, rolamento, a barra Linha e as magias. Quem anda é o aparelho de quem joga; aqui se
+// decide quanto ele pode andar a mais (`extra`), e `passoImpulso` é a conta que os dois lados usam.
+import { GENTE, NADO } from './dados/regras.js';
+import { ITENS } from './dados/itens.js';
+import { ESTILOS, GUARDA, JANELA_COMBO, MAGIAS, PESADO, ROLAR } from './dados/combate.js';
+import { jeitoDe } from './dados/habilidades.js';
+import { tirar } from './bolsa.js';
+import { aoSoltarPesado } from './encantos.js';
+import { bater, darImpulso, lancar } from './pancada.js';
+import { rachar, soltarHabilidade, soltarLeque } from './habilidades.js';
+
+const SOBRA = 0.05; // o resto de espera que já não conta
+
+export const fichaArma = (j) => (j.mao && ITENS[j.mao.i].mao) || null;
+export const estiloDe = (arma) => ESTILOS[arma?.estilo ?? 'mao'];
+// segundos para carregar por inteiro o golpe pesado do que está na mão
+export const cargaDe = (j) => estiloDe(fichaArma(j)).carga * (jeitoDe(j.mao?.i)?.carga ?? 1);
+
+// o que uma pessoa tem de combate quando entra no mundo (nada disto, fora a Linha e as magias, atravessa uma saída)
+export function prontoParaLutar(j) {
+  j.linha ??= 0;
+  j.magias ??= Object.keys(MAGIAS);
+  parar(j);
+  Object.assign(j, { rola: 0, rolaEspera: 0, invencivel: 0, freio: 0, extra: 0, extraAte: 0 });
+}
+// larga o que estava armado: combo, carga, comando guardado e remendo
+export function parar(j) {
+  Object.assign(j, { combo: 0, comboAte: 0, carga: 0, carregaEm: null, carregaArma: null, fila: null, cura: null });
+}
+
+// guarda o pedido que chegou um pouco antes da hora; `espera` é quanto falta para poder
+export function naHora(j, espera, fazer, guardar) {
+  if (espera <= SOBRA) return fazer();
+  if (espera > GUARDA + 1e-9) return false;
+  // o rolamento guardado é a fuga: o que chega depois não toma o lugar dele
+  if (j.fila?.t === 'rolar' && guardar.t !== 'rolar') return false;
+  j.fila = guardar;
+  return true;
+}
+
+// anda o impulso `{ a, resta, vel }` em `corpo`; devolve false quando acabou. A tela usa a mesma conta
+export function passoImpulso(terreno, corpo, imp, dt, tempo) {
+  const d = Math.min(imp.resta, imp.vel * dt);
+  if (d <= 0) return false;
+  imp.resta -= d;
+  terreno.mover(corpo, Math.cos(imp.a) * d, Math.sin(imp.a) * d, GENTE.raio, tempo, 'nada');
+  return imp.resta > 1e-6;
+}
+
+// paga o tiro: uma flecha, ou o próprio frasco da mão. Sem flecha, avisa e não sai
+function municiar(m, j, a, arma) {
+  if (arma.tiro === 'flecha') {
+    if (!tirar(j.bolsa, 'flecha', 1)) {
+      m.evento('semFlecha', j.x, j.z, { j: j.id });
+      j.recarga = 0.5;
+      j.combo = 0;
+      return false;
+    }
+  } else {
+    j.mao.n -= 1;
+    if (!j.mao.n) j.mao = null;
+  }
+  j.v++;
+  j.a = a;
+  return true;
+}
+function atirar(m, j, a, arma, dano, nivel) {
+  const e = j.mao?.e;
+  if (!municiar(m, j, a, arma)) return;
+  lancar(m, j, a, arma.tiro, arma.tiro === 'flecha' ? 16 : 10, { resta: arma.longe, dano, area: arma.area, empurra: arma.empurra ?? 0.3, nivel, fura: null, e });
+  m.evento('atirou', j.x, j.z, { j: j.id, a });
+}
+
+export function golpeDeCombo(m, j, a) {
+  const arma = fichaArma(j);
+  j.dorme = null;
+  j.cura = null;
+  j.protegido = 0; // quem ataca abre mão da proteção de quem acabou de renascer
+  if (arma?.tiro === 'frasco') {
+    j.combo = 0;
+    j.recarga = arma.ritmo;
+    atirar(m, j, a, arma, arma.dano, 0);
+    return true;
+  }
+  const e = estiloDe(arma);
+  const mao = j.mao?.i ?? null;
+  const n = j.comboDe === mao && m.tempo <= j.comboAte && j.combo < 3 ? j.combo + 1 : 1;
+  const ritmo = (arma?.ritmo ?? e.ritmo) * e.tempos[n - 1];
+  const dano = (arma?.dano ?? GENTE.danoMao) * e.danos[n - 1];
+  Object.assign(j, { combo: n, comboDe: mao, comboAte: m.tempo + ritmo + JANELA_COMBO, recarga: ritmo });
+  const nivel = n === 3 ? 1 : 0;
+  if (arma?.tiro) {
+    atirar(m, j, a, arma, dano, nivel);
+    return true;
+  }
+  const { pegou, fim } = bater(m, j, a, {
+    dano,
+    alcance: arma?.alcance ?? e.alcance,
+    arco: arma?.arco ?? e.arco,
+    empurra: (arma?.empurra ?? e.empurra) * (n === 3 ? 2.2 : 1),
+    avanco: e.avanco[n - 1],
+    nivel,
+    n,
+  });
+  const racha = n === 3 && jeitoDe(mao)?.racha;
+  if (racha) rachar(m, j, fim, { ...racha, dano: dano * racha.parte, fora: pegou });
+  return true;
+}
+
+// ---- golpe pesado
+export function carregar(m, j) {
+  const arma = fichaArma(j);
+  if (arma?.tiro === 'frasco' || j.rola > 0) return false;
+  j.dorme = null;
+  j.cura = null;
+  // apertar de novo sem soltar não zera o que já carregou
+  if (j.carregaEm !== null && j.carregaArma === (j.mao?.i ?? null)) return true;
+  j.carregaEm = m.tempo;
+  j.carregaArma = j.mao?.i ?? null;
+  j.carga = 0;
+  return true;
+}
+// quanto carregou de verdade, medido aqui; null se não carregou o bastante
+export function cargaValida(m, j, c) {
+  if (j.carregaEm === null || j.carregaArma !== (j.mao?.i ?? null)) return null;
+  const real = (m.tempo - j.carregaEm + PESADO.folgaRede) / cargaDe(j);
+  const vale = Math.min(1, c, real);
+  return vale >= PESADO.minimo ? vale : null;
+}
+export function golpePesado(m, j, a, c) {
+  const arma = fichaArma(j);
+  const e = estiloDe(arma);
+  const dano = (arma?.dano ?? GENTE.danoMao) * (1 + (e.forte - 1) * c);
+  j.protegido = 0;
+  Object.assign(j, { carga: 0, carregaEm: null, combo: 0, comboAte: 0, cura: null, recarga: (arma?.ritmo ?? e.ritmo) * PESADO.espera });
+  j.dorme = null;
+  const encanto = j.mao?.e; // a arma pode quebrar neste golpe
+  if (arma?.tiro) {
+    if (!municiar(m, j, a, arma)) return true;
+    soltarLeque(m, j, a, arma, dano, encanto);
+    aoSoltarPesado(m, j, a, encanto, dano);
+    return true;
+  }
+  soltarHabilidade(m, j, a, arma?.estilo ?? 'mao', c, {
+    dano,
+    alcance: (arma?.alcance ?? e.alcance) * PESADO.alcance,
+    arco: Math.min(Math.PI, (arma?.arco ?? e.arco) * PESADO.arco),
+    empurra: (arma?.empurra ?? e.empurra) * PESADO.empurra,
+    avanco: e.avanco[0] * PESADO.avanco,
+    nivel: 2,
+    n: 4,
+  });
+  aoSoltarPesado(m, j, a, encanto, dano);
+  return true;
+}
+
+// ---- rolamento
+export function rolar(m, j, a) {
+  parar(j);
+  Object.assign(j, { a, dorme: null, recarga: 0, rola: ROLAR.dura, rolaEspera: ROLAR.espera, invencivel: ROLAR.invencivel });
+  const dist = ROLAR.dist * (m.terreno.naAgua(j.x, j.z) ? NADO.dash : 1);
+  darImpulso(m, j, dist, ROLAR.dura);
+  m.evento('rolou', j.x, j.z, { j: j.id, a, d: dist, v: dist / ROLAR.dura });
+  return true;
+}
+
+// ---- magias
+export function soltarMagia(m, j, a, nome) {
+  const f = MAGIAS[nome];
+  if (j.linha < f.custo || (nome === 'remendo' && j.cura)) return false;
+  j.linha -= f.custo;
+  Object.assign(j, { a, dorme: null, carga: 0, carregaEm: null, cura: null, recarga: f.espera });
+  if (nome === 'remendo') j.cura = { t: f.demora };
+  else {
+    j.protegido = 0;
+    lancar(m, j, a, nome, f.vel, { resta: f.longe, dano: f.dano, area: f.raio, empurra: f.empurra, nivel: 1, fura: nome === 'novelo' ? [] : null });
+  }
+  m.evento('magia', j.x, j.z, { j: j.id, m: nome, a });
+  return true;
+}
+// ---- o que corre a cada passo: tempos, carga, remendo e o comando guardado
+export function tempoDeLuta(m, j, dt) {
+  const desce = (campo) => {
+    j[campo] = j[campo] > dt + 1e-9 ? j[campo] - dt : 0;
+  };
+  for (const campo of ['rola', 'rolaEspera', 'invencivel', 'freio']) desce(campo);
+  if (j.extra && m.tempo >= j.extraAte) j.extra = 0;
+  if (j.combo && m.tempo > j.comboAte) j.combo = 0;
+  if (j.carregaEm !== null) {
+    if (j.carregaArma !== (j.mao?.i ?? null)) {
+      j.carregaEm = null;
+      j.carga = 0;
+    } else {
+      const era = j.carga;
+      j.carga = Math.max(0, Math.min(1, (m.tempo - j.carregaEm) / cargaDe(j)));
+      if (j.carga >= 1 && era < 1) m.evento('carregou', j.x, j.z, { j: j.id });
+    }
+  }
+  if (j.cura) {
+    j.cura.t -= dt;
+    if (j.cura.t <= 1e-9) {
+      j.cura = null;
+      j.vida = Math.min(GENTE.vida, j.vida + MAGIAS.remendo.cura);
+      m.evento('curou', j.x, j.z, { j: j.id });
+    }
+  }
+  const f = j.fila;
+  if (!f || (f.t === 'rolar' ? j.rolaEspera : Math.max(j.recarga, j.rola)) > SOBRA) return;
+  j.fila = null;
+  // golpe e pesado são da arma que estava na mão ao pedir: trocou, não sai
+  if (f.arma !== undefined && f.arma !== (j.mao?.i ?? null)) return;
+  if (f.t === 'rolar') rolar(m, j, f.a);
+  else if (f.t === 'atacar') golpeDeCombo(m, j, f.a);
+  else if (f.t === 'pesado') golpePesado(m, j, f.a, f.c);
+  else soltarMagia(m, j, f.a, f.m);
+}

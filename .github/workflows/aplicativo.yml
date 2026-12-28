@@ -1,0 +1,76 @@
+# Monta o aplicativo de Windows, Linux e Mac a cada publicação do site e deixa para baixar em Releases.
+# Mora no repositório do código em publicar/aplicativo.yml; quem copia para o do site é publicar/pages.sh.
+name: Aplicativo
+on:
+  push:
+    branches: [main]
+    # as prévias não mexem nestes arquivos
+    paths: [index.html, 'computador/**', .github/workflows/aplicativo.yml]
+  workflow_dispatch:
+concurrency:
+  group: aplicativo
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  montar:
+    strategy:
+      matrix:
+        include:
+          - { sistema: windows-latest, arquivo: EndlessNightmare-win.exe }
+          - { sistema: ubuntu-latest, arquivo: EndlessNightmare-linux.AppImage }
+          - { sistema: macos-latest, arquivo: EndlessNightmare-mac.dmg }
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: computador
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26 }
+      - run: npm ci
+      - run: npm run preparar
+      - run: npm run montar
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      # o aplicativo montado abre de verdade antes de ir para quem joga
+      - name: Provar no Windows
+        if: runner.os == 'Windows'
+        run: ./dist/win-unpacked/"Endless Nightmare.exe" --prova --enable-unsafe-swiftshader
+      - name: Provar no Linux
+        if: runner.os == 'Linux'
+        run: xvfb-run -a ./dist/${{ matrix.arquivo }} --appimage-extract-and-run --prova --no-sandbox --enable-unsafe-swiftshader
+      - name: Provar no Mac
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach dist/${{ matrix.arquivo }} -mountpoint /tmp/jogo -nobrowse
+          codesign --verify --deep --strict "/tmp/jogo/Endless Nightmare.app"
+          "/tmp/jogo/Endless Nightmare.app/Contents/MacOS/Endless Nightmare" --prova --enable-unsafe-swiftshader
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ runner.os }}
+          path: computador/dist/${{ matrix.arquivo }}
+          if-no-files-found: error
+          retention-days: 3
+  # só sai se os três sistemas passaram
+  lancar:
+    needs: montar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: pronto, merge-multiple: true }
+      # a versão é a do menu do jogo; montar de novo a mesma troca os arquivos dela
+      - run: |
+          VERSAO=$(sed -n 's/.*name="versao" content="\([0-9.]*\)".*/\1/p' index.html)
+          test -n "$VERSAO"
+          if gh release view "v$VERSAO" > /dev/null 2>&1; then gh release upload "v$VERSAO" pronto/* --clobber; exit 0; fi
+          gh release create "v$VERSAO" pronto/* --target "$GITHUB_SHA" --latest --title "Endless Nightmare $VERSAO" --notes "Baixe o arquivo do seu sistema. No Windows e no Mac o sistema avisa que não conhece quem fez o jogo, porque ele ainda não é assinado."
+      # ficam as três últimas versões
+      - run: gh release list --limit 50 --json tagName --jq '.[3:][].tagName' | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

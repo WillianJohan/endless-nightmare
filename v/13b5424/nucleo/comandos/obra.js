@@ -1,0 +1,141 @@
+// Fabricar, construir e desmontar.
+import { ITENS, PECAS } from '../dados/itens.js';
+import { chaveDe, distPeca, medidas } from '../terreno.js';
+import { novo, temTudo } from '../bolsa.js';
+import { imbuivel } from '../encantos.js';
+import { ALCANCE_OBRA, LETRAS } from '../dados/regras.js';
+import { texto } from '../salvo/comum.js';
+import { chaveBeira, custoDe } from '../casa.js';
+import { cobrir, normal, porqueFica, soltarTetos } from './telhado.js';
+import { alcanca, bausPerto, pagar, temOficina, tudoDe } from './comum.js';
+
+// paga com a bolsa e com os baús em volta
+function gastarMaterial(m, j, receita, baus) {
+  for (const p of pagar(j, receita, baus)) m.terreno.pecaMudou(p);
+}
+
+export const OBRA = {
+  fabricar(m, j, c) {
+    const d = Object.hasOwn(ITENS, c.i) && ITENS[c.i];
+    const baus = bausPerto(m.terreno, j);
+    // item com mais de uma receita: vale a primeira que a pessoa consegue pagar
+    const receita = d?.receita && [d.receita, ...(d.outras ?? [])].find((r) => temTudo(tudoDe(j, baus), r));
+    if (!receita || !temOficina(m, j, d)) return false;
+    // a arma que entra na receita passa o encantamento para a que sai
+    const antes = tudoDe(j, baus).filter((e) => e?.e && receita[e.i]);
+    gastarMaterial(m, j, receita, baus);
+    const feito = novo(c.i, d.rende ?? 1);
+    const sobrou = new Set(tudoDe(j, baus));
+    const usada = antes.find((e) => !sobrou.has(e));
+    if (usada && imbuivel(feito)) feito.e = usada.e;
+    m.dar(j, feito);
+    m.evento('fabricou', j.x, j.z, { j: j.id, i: c.i });
+    return true;
+  },
+  construir(m, j, c) {
+    const d = Object.hasOwn(PECAS, c.p) && PECAS[c.p];
+    if (!d || !Number.isInteger(c.x) || !Number.isInteger(c.z)) return false;
+    if (d.teto) return cobrir(m, j, c, gastarMaterial);
+    const g = normal(c.p, c.g);
+    const m2 = medidas({ tipo: c.p, g });
+    if (distPeca({ tipo: c.p, x: c.x, z: c.z, g }, j.x, j.z) > ALCANCE_OBRA) return false;
+    const baus = bausPerto(m.terreno, j);
+    if (!temOficina(m, j, d) || !temTudo(tudoDe(j, baus), d.receita)) return false;
+    if (!m.terreno.cabe(c.p, c.x, c.z, m.tempo, g)) return false;
+    const motivo = !d.passa && ocupado(m, m2, c.x, c.z);
+    if (motivo) {
+      m.evento('recusou', j.x, j.z, { j: j.id, motivo });
+      return false;
+    }
+    gastarMaterial(m, j, d.receita, baus);
+    // porta ou janela no lugar da parede: a que estava devolve metade
+    const antiga = d.beira && m.terreno.beiras.get(chaveBeira(c.x, c.z, g));
+    if (antiga) {
+      m.terreno.tirarPeca(antiga);
+      devolver(m, j, antiga);
+    }
+    const chave = `${Math.floor(c.x / 32)},${Math.floor(c.z / 32)}`;
+    const p = { id: `${chave}|c${m.prox++}`, tipo: c.p, x: c.x, z: c.z, vida: d.vida };
+    if (c.v) p.v = 1;
+    if (g !== undefined) p.g = g;
+    if (d.luz && !d.luz.sempre) p.fogo = { r: d.luz.nasce, em: m.tempo };
+    if (d.guarda) p.itens = Array(d.guarda).fill(null);
+    if (d.usos) p.usos = d.usos;
+    if (d.colhe || d.minera) p.desde = m.tempo;
+    assentar(m, p);
+    m.evento('construiu', c.x + m2.w / 2, c.z + m2.h / 2, { j: j.id, tipo: c.p });
+    j.v++;
+    return true;
+  },
+  // muda de lugar o que já está de pé, com tudo o que tem dentro; de graça. Também serve para virar no mesmo lugar
+  mover(m, j, c) {
+    const p = m.terreno.peca(c.id);
+    if (!p || PECAS[p.tipo].teto || !Number.isInteger(c.x) || !Number.isInteger(c.z)) return false;
+    const g = normal(p.tipo, c.g);
+    const vai = { tipo: p.tipo, x: c.x, z: c.z, g };
+    if (distPeca(p, j.x, j.z) > ALCANCE_OBRA || distPeca(vai, j.x, j.z) > ALCANCE_OBRA) return false;
+    if (!m.terreno.cabe(p.tipo, c.x, c.z, m.tempo, g, p)) return false;
+    const motivo = m.presentes.some((o) => o.dorme === p.id) ? 'dormindo' : m.terreno.sustenta(p) ? 'sustenta' : porqueFica(m, p) ?? (!PECAS[p.tipo].passa && ocupado(m, medidas(vai), c.x, c.z));
+    if (motivo) {
+      m.evento('recusou', j.x, j.z, { j: j.id, motivo });
+      return false;
+    }
+    m.terreno.tirarPeca(p);
+    // o id diz em que chunk a peça mora: mudou de chunk, muda de id
+    const chave = chaveDe(c.x, c.z);
+    const { v, g: _, ...resto } = p;
+    const nova = { ...resto, id: chave === chaveDe(p.x, p.z) ? p.id : `${chave}|c${m.prox++}`, x: c.x, z: c.z };
+    if (c.v) nova.v = 1;
+    if (g !== undefined) nova.g = g;
+    assentar(m, nova);
+    soltarTetos(m, p);
+    const { w, h } = medidas(nova);
+    // quem dormia nela renasce junto da casa, onde ela estiver
+    for (const o of Object.values(m.jogadores)) {
+      if (o.cama?.id !== p.id) continue;
+      o.cama = { id: nova.id, x: o.cama.x + c.x - p.x, z: o.cama.z + c.z - p.z };
+      o.v++;
+    }
+    m.evento('mudou', c.x + w / 2, c.z + h / 2, { j: j.id, tipo: p.tipo });
+    return true;
+  },
+  escrever(m, j, c) {
+    const p = m.terreno.peca(c.id);
+    if (!p || !PECAS[p.tipo].escreve || !alcanca(j, p) || typeof c.texto !== 'string') return false;
+    p.texto = texto(c.texto, LETRAS).trim();
+    m.terreno.pecaMudou(p);
+    m.evento('escreveu', p.x + 0.5, p.z + 0.5, { j: j.id });
+    return true;
+  },
+  desmontar(m, j, c) {
+    const p = m.terreno.peca(c.id);
+    if (!p || !alcanca(j, p)) return false;
+    const motivo = m.terreno.sustenta(p) ? 'sustenta' : porqueFica(m, p);
+    if (motivo) {
+      m.evento('recusou', j.x, j.z, { j: j.id, motivo });
+      return false;
+    }
+    m.derrubar(p);
+    devolver(m, j, p);
+    m.evento('desmontou', p.x + 0.5, p.z + 0.5, { j: j.id });
+    return true;
+  },
+};
+
+function devolver(m, j, p) {
+  for (const [i, n] of Object.entries(custoDe(p))) {
+    const volta = i === 'coracao' ? n : Math.floor(n / 2);
+    if (volta) m.dar(j, novo(i, volta));
+  }
+}
+// põe a peça no chão; por cima de toco, a árvore não volta mais
+function assentar(m, p) {
+  const { w, h } = medidas(p);
+  for (let z = p.z; z < p.z + h; z++) for (let x = p.x; x < p.x + w; x++) if (m.terreno.coisaEm(x, z, m.tempo)) m.terreno.tirar(x, z, -1);
+  m.terreno.por(p);
+}
+function ocupado(m, d, x, z) {
+  const dentro = (c, r) => c.x > x - r && c.x < x + d.w + r && c.z > z - r && c.z < z + d.h + r;
+  if ([...m.bichos.values()].some((b) => !b.sumido && dentro(b, 0.2))) return 'bicho';
+  return m.presentes.some((j) => !j.morto && dentro(j, 0.25)) && 'gente';
+}
