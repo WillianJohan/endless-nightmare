@@ -11,7 +11,7 @@ const MOTIVOS = {
   'sem-internet': 'Não consegui falar com a internet. Confira a conexão e tente de novo.',
   'sem-caminho': 'As duas redes não conseguiram se ligar. Tente outra rede, como a do celular.',
   cheia: 'Esse mundo já está com 6 pessoas.',
-  versao: 'Vocês estão em versões diferentes do jogo. Os dois precisam atualizar a página.',
+  versao: 'Vocês estão em versões diferentes do jogo. Os dois precisam atualizar o jogo.',
   fechou: 'Quem criou o mundo saiu. Ele continua salvo com essa pessoa.',
   'outra-aba': 'Você entrou neste mundo por outra aba.',
   caiu: 'A ligação com o mundo caiu.',
@@ -41,8 +41,10 @@ export async function abrirSalaDoMundo() {
   if (p === estado.partida) abrirMenu();
 }
 
+// no aplicativo de computador o endereço (jogo://) só existe ali dentro: o convite leva ao site
+const SITE = 'https://willianjohan.github.io/endless-nightmare/';
 export async function copiarLink() {
-  const url = `${location.origin}${location.pathname}#${estado.codigo}`;
+  const url = `${location.protocol === 'jogo:' ? SITE : location.origin + location.pathname}#${estado.codigo}`;
   try {
     if (app.controles.toque && navigator.share) {
       await navigator.share({ title: 'Endless Nightmare', url });

@@ -3,6 +3,8 @@
 // quando a tela é redesenhada.
 const ALVOS = 'button, input:not([type=file]), summary, [data-foco]';
 const CAMADAS = ['dialog[open]', '.tecladotela', '#telas:not([hidden])', '#painel [data-camada]:not([hidden])'];
+// o que se lê em linhas: para o lado, o foco segue pela linha
+const EM_LINHAS = '.receitas, .grade';
 const nomeDe = (e) => e.dataset.foco ?? (e.id || null);
 
 export const foco = {
@@ -81,27 +83,38 @@ export const foco = {
     const [x, y] = meio(de);
     // numa lista rolada, o que está escondido nela fica por trás do cabeçalho: enquanto houver linha, a lista vem primeiro
     const rolagem = dy ? this.el.closest('.lista') : null;
+    const linhas = dx ? this.el.closest(EM_LINHAS) : null;
     let melhor = null;
     let nota = Infinity;
+    let reto = null; // o mais perto na mesma altura
+    let notaReto = Infinity;
     for (const e of this.lista(raiz)) {
       if (e === this.el) continue;
       const r = e.getBoundingClientRect();
       const [u, v] = meio(r);
       const frente = (u - x) * dx + (v - y) * dy;
       if (frente <= 2) continue;
+      // para o lado é o que está depois da borda, não um vizinho de cima ou de baixo mais estreito
+      if (dx && (dx > 0 ? u <= de.right : u >= de.left)) continue;
       // o botão largo de cima ou de baixo, que cobre este de ponta a ponta, não está do lado dele
       if (dx && r.left <= de.left + 1 && r.right >= de.right - 1) continue;
       // o desvio conta pela folga entre as bordas: um botão largo logo abaixo não perde para um pequeno na diagonal
       const folga = dx ? Math.max(0, r.top - de.bottom, de.top - r.bottom) : Math.max(0, r.left - de.right, de.left - r.right);
       // para cima e para baixo não se pula de coluna: sem nada embaixo, o foco fica onde está
-      if (dy && folga > frente * 2) continue;
+      if (dy && folga > frente) continue;
       const lado = Math.abs((u - x) * dy - (v - y) * dx);
       const n = frente + folga * 4 + lado * 0.4 + (rolagem && !rolagem.contains(e) ? 1e5 : 0);
       if (n < nota) {
         nota = n;
         melhor = e;
       }
+      if (dx && !folga && n < notaReto) {
+        notaReto = n;
+        reto = e;
+      }
     }
+    // no fim da linha passa para o que está ao lado, em vez de subir ou descer para outra linha da mesma lista
+    if (reto && linhas?.contains(melhor)) melhor = reto;
     if (melhor) this.por(melhor);
   },
   confirmar() {

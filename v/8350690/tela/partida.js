@@ -144,7 +144,7 @@ export async function sair() {
     menu.esperando('Salvando…');
     if (!(await salvarJa())) {
       menu.perguntar(
-        'O navegador não conseguiu salvar. Sair mesmo assim e perder o que mudou?',
+        'Não deu para salvar. Sair mesmo assim e perder o que mudou?',
         'Sair',
         () => {
           p.fechar();

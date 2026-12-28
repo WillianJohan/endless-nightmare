@@ -192,6 +192,7 @@ export class Menu {
         ),
       ),
       this.#quem(() => this.inicio()),
+      el('small.versao', { 'data-teste': 'versao' }, `Versão ${document.querySelector('meta[name=versao]')?.content ?? 'em desenvolvimento'}`),
     );
   }
   // todos os mundos guardados: jogar, criar, baixar, apagar e restaurar
@@ -228,7 +229,7 @@ export class Menu {
         el('h2', {}, 'Seus mundos'),
         falha && el('p.erro', { role: 'alert' }, falha),
         mundos.length ? el('ul.mundos', {}, mundos.map(cartao)) : el('p', {}, 'Nenhum mundo ainda.'),
-        mundos.length > 0 && el('small', {}, 'Os mundos ficam neste navegador. Limpar os dados dele apaga tudo: baixe uma cópia.'),
+        mundos.length > 0 && el('small', {}, location.protocol === 'jogo:' ? 'Os mundos ficam neste computador. Baixe uma cópia para levar a outro lugar.' : 'Os mundos ficam neste navegador. Limpar os dados dele apaga tudo: baixe uma cópia.'),
         el(
           '.linha',
           {},
@@ -553,7 +554,7 @@ export class Menu {
         ),
         codigo
           ? el('small', {}, 'O mundo fica aberto enquanto você estiver nele. Trocar de aba pausa para todos.')
-          : guarda && el('small', { 'data-teste': 'salva-sozinho' }, `O jogo salva sozinho a cada ${salva} segundos, neste navegador.`),
+          : guarda && el('small', { 'data-teste': 'salva-sozinho' }, `O jogo salva sozinho a cada ${salva} segundos, ${location.protocol === 'jogo:' ? 'neste computador' : 'neste navegador'}.`),
       ),
     );
   }
