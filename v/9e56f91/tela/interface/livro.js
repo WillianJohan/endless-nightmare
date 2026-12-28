@@ -10,6 +10,8 @@ import { bausPerto, oficinasPerto, tudoDe } from '../../nucleo/comandos.js';
 import { encantoDe } from '../../nucleo/encantos.js';
 import { Sustento } from './sustento.js';
 import { agrupar, tudoDaAba } from './receitas.js';
+import { BILHETES, QUEM } from '../../nucleo/dados/historia.js';
+import { fraseDe, nomeDoLugar } from './diario.js';
 import { nomeCom, ritmoDe, sobraAoFabricar, verboDe } from './textos.js';
 
 const ritmo = (s) => `${s < 0.35 ? 'rápido' : s < 0.55 ? 'médio' : 'lento'} (${String(s).replace('.', ',')} s)`;
@@ -24,6 +26,7 @@ export const ABAS = [
   ['Oficina', 'bancada', tudoDaAba('Oficina')],
   ['Comida', 'carneAssada', tudoDaAba('Comida')],
   ['Cura e roupa', 'curativo', tudoDaAba('Cura e roupa')],
+  ['História', 'bilhete', []], // não fabrica nada: mostra os bilhetes e os lugares do diário
   ['Mapa', 'mapa', null],
 ];
 // onde se faz: `banca: true` é a bancada, um nome é a construção com esse nome
@@ -217,7 +220,8 @@ export class Livro {
     this.baus = bausPerto(v.terreno, eu);
     const cofres = this.baus.map((p) => `${p.id}:${v.terreno.versoes.get(p.id.split('|')[0])}`).join();
     const modo = this.p.controles.modo;
-    const chave = `${cofres}|${this.aba}|${JSON.stringify(this.perto)}|${eu.v}|${eu.skin}|${modo}|${eu.mao?.u && Math.ceil(eu.mao.u)}`;
+    const { diario } = this.p;
+    const chave = `${diario.versao}|${cofres}|${this.aba}|${JSON.stringify(this.perto)}|${eu.v}|${eu.skin}|${modo}|${eu.mao?.u && Math.ceil(eu.mao.u)}`;
     if (this.visto === chave) return;
     if (this.p.arrastando) return;
     this.visto = chave;
@@ -238,6 +242,11 @@ export class Livro {
       ),
     );
     this.#dicas();
+    this.sustento.raiz.hidden = nome === 'História'; // ali não se come nada
+    if (nome === 'História') {
+      this.#historia(diario);
+      return;
+    }
     const grupos = agrupar(nome, lista);
     const primeiro = grupos[0][1][0];
     if (!this.sel) this.sel = { de: 'rec', id: primeiro };
@@ -303,6 +312,34 @@ export class Livro {
     );
     this.#marcar();
     this.#ficha();
+  }
+  // à esquerda, os bilhetes na ordem em que chegaram; à direita, a frase de cada tipo de lugar já visitado
+  #historia(diario) {
+    this.olho?.disconnect();
+    this.ficha = null;
+    const falta = BILHETES.length - diario.bilhetes;
+    const lista = (...filhos) => el('.contos', {}, ...filhos);
+    this.esq.replaceChildren(
+      el('h1', {}, 'Bilhetes', el('small.debaus', { 'data-teste': 'bilhetes' }, `${diario.bilhetes} de ${BILHETES.length}`)),
+      lista(
+        BILHETES.slice(0, diario.bilhetes).map((b, k) =>
+          el(`.bilhete.${b.de}`, { tabIndex: 0, 'data-foco': `bilhete:${k}`, 'data-foco-inicial': k === diario.bilhetes - 1 }, el('b', {}, QUEM[b.de]), el('p', {}, b.texto)),
+        ),
+        falta > 0 && el('p.faltam', {}, `${falta === 1 ? 'Falta 1' : `Faltam ${falta}`}. Eles ficam nos lugares do mapa, e às vezes um duende derrubado larga um.`),
+      ),
+    );
+    this.dir.replaceChildren(
+      el('h1', {}, 'Lugares'),
+      this.#fecha(),
+      lista(
+        diario.tipos.length
+          ? diario.tipos.map((t) => el('.passei', { tabIndex: 0, 'data-foco': `passei:${t}` }, el('b', {}, nomeDoLugar(t)), el('p', {}, fraseDe(t))))
+          : el('p.faltam', {}, 'Os lugares em que você pisar aparecem aqui.'),
+      ),
+    );
+    // abre no bilhete mais novo
+    const contos = this.esq.querySelector('.contos');
+    contos.scrollTop = contos.scrollHeight;
   }
   // a lista cortada mostra que continua: um aviso no pé dela, que também rola
   #comAviso(receitas) {

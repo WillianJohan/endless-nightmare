@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 const JOGO = join(import.meta.dirname, 'jogo');
 const INICIO = 'jogo://app/';
-const REPO = 'WillianJohan/endless-nightmare';
+const REPO = 'WillianJohan/stitchlight';
 const PERMITIDO = new Set(['fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
 // --prova: abre, espera o jogo ficar pronto e sai com 0 ou 1; é o que a montagem roda em cada sistema
 const PROVA = process.argv.includes('--prova');
@@ -13,6 +13,9 @@ const PROVA = process.argv.includes('--prova');
 protocol.registerSchemesAsPrivileged([
   { scheme: 'jogo', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ]);
+
+// o jogo já se chamou Endless Nightmare, e os mundos de quem joga estão na pasta com esse nome: ela não muda
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', join(app.getPath('appData'), 'Endless Nightmare'));
 
 let janela = null;
 
@@ -70,7 +73,7 @@ async function avisarVersaoNova() {
     if (i < 0 || !(nova[i] > minha[i]) || !janela) return;
     const { response } = await dialog.showMessageBox(janela, {
       type: 'info',
-      title: 'Endless Nightmare',
+      title: 'Stitchlight',
       message: `Saiu a versão ${tag.replace(/^v/, '')} do jogo`,
       detail: 'Para jogar com amigos, todos precisam estar na mesma versão. Seus mundos continuam guardados.',
       buttons: ['Baixar', 'Agora não'],

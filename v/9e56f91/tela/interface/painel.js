@@ -13,6 +13,7 @@ import { Hud } from './hud.js';
 import { Barra } from './barra.js';
 import { Livro, usavel, ABAS } from './livro.js';
 import { Janela } from './janela.js';
+import { Diario } from './diario.js';
 import { Conversa, Baloes } from './conversa.js';
 import { Roda, MAGIAS } from './roda.js';
 import { Mapa } from './mapa.js';
@@ -37,6 +38,7 @@ export class Painel {
     this.arrastando = false;
     this.mapa = new Mapa(this);
     this.hud = new Hud();
+    this.diario = new Diario();
     this.barra = new Barra(this);
     this.livro = new Livro(this);
     this.janela = new Janela(this);
@@ -189,6 +191,12 @@ export class Painel {
   }
   achado(tipo, itens, caiu) {
     this.hud.achado(COISAS[tipo]?.nome ?? 'Achado', itens, caiu);
+  }
+  // um pedaço da história: { nome, frase, bilhete }, ou nada
+  conto(c) {
+    if (!c) return;
+    this.hud.conto(c);
+    if (c.bilhete) this.som('pagina');
   }
   // Toque ou clique usa; arrastar troca de lugar; botão direito ou dedo parado abre a ficha no livro.
   arrasto(k, aoTocar) {
@@ -365,7 +373,7 @@ export class Painel {
       foco.esquecer();
       livro.trocarAba(acao === 'abaProxima' ? 1 : -1);
     } else if (acao === 'rolar2') {
-      foco.raiz()?.querySelector('.corpo, .receitas')?.scrollBy(0, k[1]);
+      foco.raiz()?.querySelector('.corpo, .receitas, .contos')?.scrollBy(0, k[1]);
     }
   }
 
@@ -381,6 +389,7 @@ export class Painel {
       }
     };
     this.hud.atualizar(v, objetivos, MAGIAS[magia]);
+    if (!eu.morto) this.conto(this.diario.chegar(v.terreno, eu));
     this.mapa.explorado.marcar(eu.x, noTerreo(eu.z));
     this.mapa.explorado.anotar(v.terreno, this.mapa.aberto && !this.visto.mapa);
     this.visto.mapa = this.mapa.aberto;

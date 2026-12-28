@@ -229,7 +229,8 @@ if (convite.length === 5) menu.convite(convite);
 else if (teste) {
   comecar(mundoDeTeste(teste, { nome: prefs.get('nome'), cor: prefs.get('cor'), skin: prefs.get('skin') }));
   if (teste.erros.length) app.painel.aviso(`Teste: não entendi ${teste.erros.join(', ')}`, 'forte');
-} else menu.inicio();
+} else if (prefs.get('viuHistoria')) menu.inicio();
+else menu.historia(() => menu.inicio(), { capa: true }); // só na primeira vez neste aparelho, e nunca na frente de um convite
 addEventListener('hashchange', () => {
   const c = limparCodigo(location.hash.slice(1));
   if (!estado.partida && c.length === 5) menu.convite(c);

@@ -101,6 +101,7 @@ export function aoEvento(e) {
   aoViajante(e, eu, painel);
   const junto = Math.hypot(e.x - corpo.x, e.z - corpo.z);
   const meu = e.j === eu.id;
+  if (e.t === 'abateu') painel.conto(painel.diario.abateu(e, corpo));
   if (meu && (e.t === 'golpe' || e.t === 'rolou')) impulsionar(e);
   if (e.t === 'raio') som.trovao(Math.max(0.2, 1 - junto / 60));
   const registro = REGISTRO[e.t];

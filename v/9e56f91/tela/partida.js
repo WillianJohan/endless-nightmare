@@ -71,7 +71,9 @@ export function ligar(p) {
   painel.visto = {};
   painel.hud.visto = {};
   painel.fecharTudo();
-  painel.mapa.trocarMundo(p.mundo?.teste ? null : (p.mundo?.id ?? `visita-${p.nome}`));
+  const chave = p.mundo?.teste ? null : (p.mundo?.id ?? `visita-${p.nome}`);
+  painel.mapa.trocarMundo(chave);
+  painel.diario.trocarMundo(chave);
   estado.travado = estado.carga = estado.obra = estado.reforma = estado.impulso = null;
   menu.fechar();
   $('painel').hidden = false;

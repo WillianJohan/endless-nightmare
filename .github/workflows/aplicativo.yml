@@ -17,8 +17,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - { sistema: windows-latest, arquivo: EndlessNightmare-win.exe }
-          - { sistema: ubuntu-latest, arquivo: EndlessNightmare-linux.AppImage }
+          - { sistema: windows-latest, arquivo: Stitchlight-win.exe }
+          - { sistema: ubuntu-latest, arquivo: Stitchlight-linux.AppImage }
     runs-on: ${{ matrix.sistema }}
     timeout-minutes: 30
     defaults:
@@ -36,7 +36,7 @@ jobs:
       # o aplicativo montado abre de verdade antes de ir para quem joga
       - name: Provar no Windows
         if: runner.os == 'Windows'
-        run: ./dist/win-unpacked/"Endless Nightmare.exe" --prova --enable-unsafe-swiftshader
+        run: ./dist/win-unpacked/"Stitchlight.exe" --prova --enable-unsafe-swiftshader
       - name: Provar no Linux
         if: runner.os == 'Linux'
         run: xvfb-run -a ./dist/${{ matrix.arquivo }} --appimage-extract-and-run --prova --no-sandbox --enable-unsafe-swiftshader
@@ -64,7 +64,7 @@ jobs:
           VERSAO=$(sed -n 's/.*name="versao" content="\([0-9.]*\)".*/\1/p' index.html)
           test -n "$VERSAO"
           if gh release view "v$VERSAO" > /dev/null 2>&1; then gh release upload "v$VERSAO" pronto/* --clobber; exit 0; fi
-          gh release create "v$VERSAO" pronto/* --target "$GITHUB_SHA" --latest --title "Endless Nightmare $VERSAO" --notes "Baixe o arquivo do seu sistema. No Windows e no Mac o sistema avisa que não conhece quem fez o jogo, porque ele ainda não é assinado."
+          gh release create "v$VERSAO" pronto/* --target "$GITHUB_SHA" --latest --title "Stitchlight $VERSAO" --notes "Baixe o arquivo do seu sistema. No Windows e no Mac o sistema avisa que não conhece quem fez o jogo, porque ele ainda não é assinado."
       # ficam as três últimas versões
       - run: gh release list --limit 50 --json tagName --jq '.[3:][].tagName' | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done
   # o GitHub às vezes não tem Mac livre e desiste: por isso ele entra depois, na versão que já saiu, sem segurar os outros
@@ -88,13 +88,13 @@ jobs:
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
       - name: Provar no Mac
         run: |
-          hdiutil attach dist/EndlessNightmare-mac.dmg -mountpoint /tmp/jogo -nobrowse
-          codesign --verify --deep --strict "/tmp/jogo/Endless Nightmare.app"
-          "/tmp/jogo/Endless Nightmare.app/Contents/MacOS/Endless Nightmare" --prova --enable-unsafe-swiftshader
+          hdiutil attach dist/Stitchlight-mac.dmg -mountpoint /tmp/jogo -nobrowse
+          codesign --verify --deep --strict "/tmp/jogo/Stitchlight.app"
+          "/tmp/jogo/Stitchlight.app/Contents/MacOS/Stitchlight" --prova --enable-unsafe-swiftshader
       # a chave fica só aqui: com ela à vista, o empacotador tenta preparar um envio por conta própria e quebra
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           VERSAO=$(sed -n 's/.*name="versao" content="\([0-9.]*\)".*/\1/p' ../index.html)
-          gh release upload "v$VERSAO" dist/EndlessNightmare-mac.dmg --clobber
+          gh release upload "v$VERSAO" dist/Stitchlight-mac.dmg --clobber

@@ -98,6 +98,12 @@ function janelas() {
 // `estado`: { noite, fogo, chuva, vento } e, jogando, `v` (o retrato do mundo) e `angulo` (da câmera)
 export function ambiente(dt, estado) {
   if (ctx?.state !== 'running') return;
+  if (cinema) {
+    // no filme só o filme toca: trilha e camas descem a zero
+    mundo.quadro(dt, { noite: 0 }, 0, true);
+    if (cinema.fecha && ctx.currentTime > cinema.fecha) cinema = null;
+    return;
+  }
   const mudo = !volume();
   if (!mudo) janelas();
   const tem = mundo.quadro(dt, estado, mudo ? 0 : volumeMusica(), mudo);
@@ -108,6 +114,79 @@ export function ambiente(dt, estado) {
     for (const n of [...LOGO].reverse()) motor.obter(n, { urgente: true });
   }
   sintese.ambiente(dt, estado, tem);
+}
+
+// ---- o filme da abertura. A música é o relógio; sem ela (volume no zero, arquivo que não veio), o filme anda pelo tempo da tela
+let cinema = null;
+const MUSICA_DO_FILME = 'musica_abertura';
+// efeitos por cima da música: [segundo, nome, força]
+const EFEITOS = [
+  [1.65, 'peca_batida', 0.8], [9.65, 'coelho_dia_percebe', 0.5], [15, 'costurou', 0.7], [22.5, 'abriu_pano', 0.6], [25, 'anoiteceu', 0.5],
+  [26, 'coelho_avesso_encara', 0.7], [38.35, 'armou', 0.4], [39.15, 'armou', 0.4], [40, 'acendeu', 0.9], [45.05, 'roubou', 0.9],
+];
+// o navegador guarda o arquivo, e no primeiro toque ele já está aqui
+export const adiantarFilme = () => {
+  for (const a of ['manifesto.json', 'musica/abertura.mp3']) fetch(new URL(`../arte/sons/${a}`, import.meta.url)).catch(() => {});
+};
+export function filme() {
+  acordar();
+  const este = (cinema = {});
+  let voz = null; // { fonte, ganho, zero }: zero é a hora do áudio em que o filme estaria em 0
+  let feitos = 0;
+  const obter = () => {
+    if (!motor) return null;
+    motor.pedirManifesto();
+    for (const n of new Set(EFEITOS.map((e) => e[1]))) motor.obter(n);
+    return motor.obter(MUSICA_DO_FILME, { urgente: true });
+  };
+  const largar = (t) => {
+    if (!voz) return;
+    voz.ganho.gain.setTargetAtTime(0, ctx.currentTime, t / 4);
+    voz.fonte.stop(ctx.currentTime + t);
+    voz = null;
+  };
+  function entrar(t) {
+    const x = ctx?.state === 'running' && volumeMusica() > 0 && obter();
+    if (!x) return;
+    const fonte = ctx.createBufferSource();
+    const ganho = ctx.createGain();
+    fonte.buffer = x.prontos[0];
+    ganho.gain.value = 10 ** (x.ficha.ganho / 20) * 1.2 * volumeMusica();
+    fonte.connect(ganho).connect(saida);
+    fonte.start(0, t);
+    voz = { fonte, ganho, zero: ctx.currentTime - t };
+  }
+  return {
+    pronta: () => !!obter() || (!!ctx && !volumeMusica()),
+    // de t, depois de dt segundos de tela, para onde o filme vai
+    andar(t, dt) {
+      if (!voz) entrar(t);
+      let novo = t + dt;
+      if (voz && ctx.state === 'running') {
+        // o som sai um pouco depois de pedido; a imagem espera por ele
+        const certo = ctx.currentTime - voz.zero - (ctx.outputLatency || 0);
+        novo = Math.abs(certo - novo) > 0.12 ? Math.max(certo, 0) : novo + (certo - novo) * 0.1;
+      }
+      for (; feitos < EFEITOS.length && EFEITOS[feitos][0] <= novo; feitos++) {
+        const [hora, nome, forca] = EFEITOS[feitos];
+        if (novo - hora < 0.5 && ligado()) motor.tocar(nome, { forca });
+      }
+      return novo;
+    },
+    ir(t) {
+      largar(0.05);
+      feitos = EFEITOS.filter((e) => e[0] < t).length;
+    },
+    tocando: () => !!voz,
+    atraso: (t) => ctx.currentTime - voz.zero - t,
+    parar() {
+      const cauda = voz ? 1.6 : 0;
+      largar(cauda);
+      if (cinema !== este) return;
+      if (ctx && cauda) este.fecha = ctx.currentTime + cauda * 0.7;
+      else cinema = null;
+    },
+  };
 }
 
 // a interface se ouve daqui, sem cada botão precisar pedir

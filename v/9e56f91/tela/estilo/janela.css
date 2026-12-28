@@ -986,3 +986,47 @@ h1 .debaus {
 .porfogo {
   min-height: 15rem;
 }
+/* a aba História: bilhetes dos irmãos e lugares visitados */
+.contos {
+  height: calc(100% - 5.6rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 0.6rem;
+  margin: 0 -0.6rem;
+  font-size: 2.3rem;
+  line-height: 1.15;
+}
+.livro .esq .contos {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.contos b,
+.conto-novo b {
+  font: 2.3rem/1.1 Londrina;
+}
+.bilhete {
+  display: block;
+  padding: 0.7rem 1.3rem;
+  border: 0.35rem solid #17101c;
+  border-radius: 1.3rem 0.9rem 1.4rem 1rem;
+  background: #fff2cf;
+  color: #2a1c2e;
+}
+.bilhete.avesso {
+  background: #3f2a6c;
+  color: #f1e8ff;
+}
+.bilhete.dois {
+  background: linear-gradient(100deg, #fff2cf 50%, #cdb6f0 50%);
+}
+.passei {
+  padding: 0 0.6rem 0.8rem;
+  border-bottom: 0.3rem dashed var(--ponto);
+}
+.faltam {
+  opacity: 0.8;
+}

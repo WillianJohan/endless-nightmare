@@ -58,6 +58,13 @@ export function quadro(agora) {
   if (document.hidden) return;
   controles.atualizar(dt);
   foco.atualizar(controles.modo === 'controle' || estado.setas);
+  // o filme cobre a cena: ela descansa, e o aparelho fica todo para ele
+  if (app.menu.cinema?.rodando) {
+    som.ambiente(dt, {});
+    conta = 0;
+    desde = agora;
+    return;
+  }
   conta++;
   if (agora - desde > 2000) {
     cena.ajustar((conta * 1000) / (agora - desde));

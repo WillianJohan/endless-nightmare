@@ -1,6 +1,7 @@
 // Em cima: retrato, corações, fome, Linha e o relógio do dia. À direita: avisos e os objetivos do começo.
 import { el, svg, imagem } from './base.js';
 import { juntarItens, nomeCom } from './textos.js';
+import { QUEM } from '../../nucleo/dados/historia.js';
 import { retratoBoneco } from './arte/boneco.js';
 import { Barriga, Coracoes } from './medidas.js';
 import { DIA, diaDe, faseDe } from '../../nucleo/dados/regras.js';
@@ -146,6 +147,17 @@ export class Hud {
       caiu && el('em', {}, 'Bolsa cheia: o resto ficou no chão.'),
     );
     this.#por(a, 6000);
+  }
+  // um lugar visto pela primeira vez, um bilhete dos irmãos ou os dois no mesmo cartão
+  conto({ nome, frase, bilhete }) {
+    const a = el(
+      'p.conto-novo',
+      { 'data-teste': 'conto-novo' },
+      el('b', {}, nome),
+      frase && el('span', {}, frase),
+      bilhete && el(`span.bilhete.${bilhete.de}`, {}, el('b', {}, `Bilhete: ${QUEM[bilhete.de]}`), bilhete.texto),
+    );
+    this.#por(a, bilhete ? 11000 : 6000);
   }
   #por(a, ms) {
     this.avisos.append(a);

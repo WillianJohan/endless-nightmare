@@ -3,6 +3,7 @@ import { el, imagem } from './base.js';
 import { foco } from './foco.js';
 import { LUGARES, lugaresPara } from './minimapa.js';
 import { retratoBoneco } from './arte/boneco.js';
+import { criarCinema } from './cinema.js';
 import { fecharTeclado } from './teclado.js';
 import { SKINS, NOMES_SKIN, skinValida } from '../../nucleo/dados/skins.js';
 import { efeitosPadrao, prefs, tamanhoPadrao } from '../salvar.js';
@@ -56,6 +57,7 @@ const quandoFoi = (t) => {
 // o que cada botão faz só aparece aqui com o nome que está escrito no controle
 const NOMES_PAD = { CIMA: 'direcional ↑', BAIXO: 'direcional ↓', ESQ: 'direcional ←', DIR: 'direcional →', VIEW: 'View', MENU: 'Menu' };
 
+
 export class Menu {
   constructor(raiz, acoes) {
     this.raiz = raiz;
@@ -77,6 +79,8 @@ export class Menu {
   #abrir(nome, aoVoltar, ...filhos) {
     fecharTeclado();
     foco.esquecer();
+    this.cinema?.parar();
+    this.cinema = null;
     this.tela = nome;
     this.aoVoltar = aoVoltar;
     this.raiz.hidden = false;
@@ -93,7 +97,7 @@ export class Menu {
   // o título, em cima da cena: a segunda palavra vira do avesso junto com o mundo
   #titulo() {
     const letras = (t) => [...t].map((l, i) => el('i', { ariaHidden: 'true', style: { '--n': i } }, l));
-    return el('h1.titulo', { ariaLabel: 'Endless Nightmare' }, el('span', {}, letras('Endless')), el('span', {}, letras('Nightmare')));
+    return el('h1.titulo', { ariaLabel: 'Stitchlight' }, el('span', {}, letras('Stitch')), el('span', {}, letras('light')));
   }
   // o nome e a troca do boneco; quem aparece é o próprio boneco, sentado na fogueira
   #quem(volta) {
@@ -156,6 +160,20 @@ export class Menu {
       ),
     );
   }
+  // o filme da abertura. Passa sozinho uma vez por aparelho, antes do menu, e aí espera um toque: sem ele o navegador não deixa tocar
+  // música. Depois, só por "Ver a história"
+  historia(fim, { capa = false } = {}) {
+    const sair = () => {
+      prefs.set('viuHistoria', true);
+      fim();
+    };
+    const calmo = (prefs.get('efeitos') ?? efeitosPadrao()) < 0.5;
+    const cinema = criarCinema({ skin: skinValida(prefs.get('skin')), capa, calmo, fim: sair });
+    const pular = this.#botao('Pular', sair, { classe: 'mostarda', inicial: !capa, teste: 'pular' });
+    this.#abrir('historia', sair, cinema.palco, el('.rodape-conto', {}, cinema.texto, el('.linha', {}, cinema.pontos, pular)));
+    this.cinema = cinema;
+    cinema.palco.querySelector('button')?.focus({ preventScroll: true }); // Enter e espaço também começam
+  }
   async #guardados() {
     try {
       return { mundos: await this.a.mundos() };
@@ -191,7 +209,7 @@ export class Menu {
           this.#botao('Ajustes', () => this.ajustes(() => this.inicio()), { classe: 'mostarda' }),
         ),
       ),
-      this.#quem(() => this.inicio()),
+      el('.lado', {}, this.#botao('Ver a história', () => this.historia(() => this.inicio()), { classe: 'mostarda', teste: 'ver-historia' }), this.#quem(() => this.inicio())),
       el('small.versao', { 'data-teste': 'versao' }, `Versão ${document.querySelector('meta[name=versao]')?.content ?? 'em desenvolvimento'}`),
     );
   }

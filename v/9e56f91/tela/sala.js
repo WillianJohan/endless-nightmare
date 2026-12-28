@@ -42,12 +42,12 @@ export async function abrirSalaDoMundo() {
 }
 
 // no aplicativo de computador o endereço (jogo://) só existe ali dentro: o convite leva ao site
-const SITE = 'https://willianjohan.github.io/endless-nightmare/';
+const SITE = 'https://willianjohan.github.io/stitchlight/';
 export async function copiarLink() {
   const url = `${location.protocol === 'jogo:' ? SITE : location.origin + location.pathname}#${estado.codigo}`;
   try {
     if (app.controles.toque && navigator.share) {
-      await navigator.share({ title: 'Endless Nightmare', url });
+      await navigator.share({ title: 'Stitchlight', url });
       return true;
     }
     await navigator.clipboard.writeText(url);

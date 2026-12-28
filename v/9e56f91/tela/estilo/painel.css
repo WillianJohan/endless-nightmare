@@ -177,6 +177,16 @@
   align-items: center;
   gap: 0.6rem;
 }
+/* chegou a um lugar novo ou achou um bilhete */
+.avisos .conto-novo {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.8rem 1.2rem;
+}
+.avisos .conto-novo .bilhete b {
+  display: block;
+}
 .avisos .ganhou .ic {
   width: 3rem;
   height: 3rem;

@@ -158,6 +158,7 @@
   "mergulhou": {"arquivos":["efeitos/mergulhou_1.mp3","efeitos/mergulhou_2.mp3"],"ganho":-13,"barra":"efeitos","altura":1,"volume":1.5,"vozes":1,"prioridade":2,"posicional":true,"espera":0.5},
   "minerou": {"arquivos":["efeitos/minerou_1.mp3","efeitos/minerou_2.mp3","efeitos/minerou_3.mp3","efeitos/minerou_4.mp3","efeitos/minerou_5.mp3"],"ganho":-10,"barra":"efeitos","altura":1.0,"volume":1.5,"vozes":3,"prioridade":2,"posicional":true,"espera":0},
   "mudou": {"arquivos":["efeitos/mudou_1.mp3"],"ganho":-13,"barra":"efeitos","altura":0.6,"volume":1.5,"vozes":1,"prioridade":2,"posicional":true,"espera":0},
+  "musica_abertura": {"arquivos":["musica/abertura.mp3"],"barra":"musica","ganho":-3},
   "musica_alivio": {"arquivos":["musica/alivio.mp3"],"barra":"musica","ganho":-4},
   "musica_amanhecer": {"arquivos":["musica/amanhecer.mp3"],"barra":"musica","ganho":-5},
   "musica_ameaca": {"arquivos":["musica/ameaca.mp3"],"compasso":3.636364,"barra":"musica","ganho":-6,"laco":{"inicio":0.5,"fim":80.5}},

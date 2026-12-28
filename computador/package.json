@@ -1,9 +1,9 @@
 {
-  "name": "endless-nightmare",
-  "productName": "Endless Nightmare",
+  "name": "stitchlight",
+  "productName": "Stitchlight",
   "version": "0.1.0",
   "description": "Sobrevivência num mundo infinito que vira do avesso toda noite",
-  "author": "Endless Nightmare",
+  "author": "Stitchlight",
   "private": true,
   "type": "module",
   "main": "principal.mjs",
@@ -14,7 +14,7 @@
   "build": {
     "publish": null,
     "appId": "io.github.willianjohan.endlessnightmare",
-    "artifactName": "EndlessNightmare-${os}.${ext}",
+    "artifactName": "Stitchlight-${os}.${ext}",
     "files": [
       "principal.mjs",
       "jogo/**"
