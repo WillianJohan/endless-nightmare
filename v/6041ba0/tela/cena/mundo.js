@@ -1,0 +1,233 @@
+// O que fica parado, chunk a chunk: o chão, as coisas, o que se construiu, o que está largado e os enfeites. Refaz o chunk
+// quando a versão dele muda e solta tudo o que ficou longe.
+import { CHUNK } from '../../nucleo/dados/regras.js';
+import { ANDAR, ANDARES, camadaDe } from '../../nucleo/andares.js';
+import { medidas } from '../../nucleo/terreno.js';
+import { malhaChao } from './chao.js';
+import { fichaCoisa, nomeCoisa, CHATOS, PLANTAS, RASTEIRO, MOITAS } from './fichas/coisas.js';
+import { MURO } from './casas.js';
+
+const ALTAS = new Set(['arvore', 'pinheiro', 'salgueiro']);
+
+// os chunks deste lugar em cada andar
+const andaresDe = (cx, cz) =>
+  camadaDe(cz * CHUNK) === 'caverna' ? [`${cx},${cz}`] : Array.from({ length: ANDARES + 1 }, (_, n) => `${cx},${cz + (n * ANDAR) / CHUNK}`);
+
+function chaoEmVolta(t, p) {
+  const { w, h } = medidas(p);
+  for (let z = p.z - 1; z <= p.z + h; z++) for (let x = p.x - 1; x <= p.x + w; x++) if (t.temPiso(x, z + ANDAR)) return true;
+  return false;
+}
+
+export class Mundo {
+  constructor(cena, material) {
+    this.cena = cena; // a cena do Three.js
+    this.material = material;
+    this.chunks = new Map();
+    this.plantas = new Map(); // por célula de 3 blocos, para o mato abrir
+    this.decor = 1;
+  }
+  limpar() {
+    for (const k of [...this.chunks.keys()]) this.#descartar(k);
+  }
+  #descartar(k) {
+    const c = this.chunks.get(k);
+    this.cena.remove(c.malha);
+    c.malha.geometry.dispose();
+    for (const [cel, o] of c.plantas) {
+      const l = this.plantas.get(cel);
+      l.splice(l.indexOf(o), 1);
+      if (!l.length) this.plantas.delete(cel);
+    }
+    this.chunks.delete(k);
+  }
+  cel(x, z) {
+    return `${Math.floor(x / 3)},${Math.floor(z / 3)}`;
+  }
+  // mantém os 9 chunks em volta de (x, z); malha nova custa caro, então uma por quadro (menos quando `tudo`)
+  // `pisos`: os quadrados de telhado que são o piso do andar de cima (andares.js)
+  atualizar(terreno, x, z, origem, tudo, pisos) {
+    const px = Math.floor(x / CHUNK);
+    const pz = Math.floor(z / CHUNK);
+    let feitos = 0;
+    for (const [dx, dz] of [[0, 0], [0, -1], [1, 0], [-1, 0], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]]) {
+      const cx = px + dx;
+      const cz = pz + dz;
+      const k = `${cx},${cz}`;
+      if (!terreno.chunks.has(k)) continue;
+      let c = this.chunks.get(k);
+      if (!c) {
+        // o que já está perto da tela não espera
+        const perto = Math.abs(x - (cx + 0.5) * CHUNK) < CHUNK / 2 + 14 && Math.abs(z - (cz + 0.5) * CHUNK) < CHUNK / 2 + 14;
+        if (!tudo && !perto && feitos >= 1) continue;
+        feitos++;
+        c = { cx, cz, malha: malhaChao(terreno, cx, cz, this.material), cavada: terreno.rocha?.vezes.get(k) ?? 0, versao: null, itens: [], plantas: [] };
+        this.cena.add(c.malha);
+        this.chunks.set(k, c);
+      }
+      // cavaram aqui: onde era rocha agora há chão
+      const cavada = terreno.rocha?.vezes.get(k) ?? 0;
+      if (c.cavada !== cavada) {
+        this.cena.remove(c.malha);
+        c.malha.geometry.dispose();
+        c.malha = malhaChao(terreno, cx, cz, this.material);
+        c.cavada = cavada;
+        this.cena.add(c.malha);
+      }
+      c.malha.position.set(cx * CHUNK - origem.x, 0, cz * CHUNK - origem.z);
+      // os andares de cima vêm junto. Com telhado, uma obra no chunk do lado pode fazer dele um piso
+      const andares = andaresDe(cx, cz);
+      const versao = `${andares.map((q) => terreno.versoes.get(q) ?? 0)}${pisos?.size ? `|${terreno.obras}` : ''}`;
+      if (c.versao !== versao) {
+        c.versao = versao;
+        this.#montar(terreno, k, c, pisos);
+      }
+    }
+    for (const [k, c] of this.chunks) if (
+      Math.max(Math.abs(c.cx - px), Math.abs(c.cz - pz)) > 1 || !terreno.chunks.has(k)
+    ) this.#descartar(k);
+  }
+
+  #montar(t, k, c, pisos) {
+    for (const [cel, o] of c.plantas) this.plantas.get(cel).splice(this.plantas.get(cel).indexOf(o), 1);
+    c.plantas = [];
+    const itens = (c.itens = []);
+    const coisas = t.chunks.get(k).coisas;
+    const r = t.registros.get(k);
+    const x0 = c.cx * CHUNK;
+    const z0 = c.cz * CHUNK;
+    const antigo = (t.versaoGerador ?? 1) < 2;
+    const por = (nome, x, z, op, solta) => {
+      const o = { nome, x, z, op, raioTela: op.alto ? 3.5 : 1.5 };
+      itens.push(o);
+      if (solta) {
+        const cel = this.cel(x, z);
+        if (!this.plantas.has(cel)) this.plantas.set(cel, []);
+        this.plantas.get(cel).push(o);
+        c.plantas.push([cel, o]);
+      }
+      return o;
+    };
+    const enfeite = (tipo, x, z, v, extra = 0) => {
+      const chato = CHATOS.has(tipo);
+      const planta = PLANTAS.has(tipo);
+      const o = por(
+        `e_${tipo}${v}`,
+        x,
+        z,
+        {
+          esc: 0.9 + extra,
+          chato,
+          planta,
+          vento: planta ? 1.8 : 0,
+          flip: (v & 1) === 1,
+          sombra: chato || planta ? 0 : 0.6,
+          alto: tipo === 'placaTorta' || tipo === 'bandeirola'
+        },
+        planta
+      );
+      if (tipo === 'velaDeCera') o.luz = { cor: [1, 0.62, 0.3], r: 2.6, h: 0.6, i: 0.7 };
+      else if (tipo === 'brasa') o.luz = { cor: [1, 0.45, 0.2], r: 1.6, h: 0.2, i: 0.5 };
+      else if (tipo === 'esporos') o.esporo = true;
+    };
+
+    for (let lz = 0; lz < CHUNK; lz++) {
+      for (let lx = 0; lx < CHUNK; lx++) {
+        const i = lz * CHUNK + lx;
+        const wx = x0 + lx;
+        const wz = z0 + lz;
+        const tipo = coisas.get(i);
+        if (MURO.has(tipo)) {
+          if (r?.tirados[i] === undefined) itens.push({ muro: { x: wx, z: wz }, x: wx + 0.5, z: wz + 0.5, raioTela: 3.5 });
+          continue;
+        }
+        if (tipo) {
+          const f = fichaCoisa(tipo);
+          const volta = r?.tirados[i];
+          // o toco não atravessa o chão nem fica dentro de casa
+          if (volta !== undefined && (t.temPiso(wx, wz) || t.coberto?.(wx, wz))) continue;
+          const nome = nomeCoisa(f, t.sorte(wx, wz, 95), volta);
+          if (!nome) continue;
+          const toco = nome.startsWith('toco');
+          const esc = (toco ? 1 : f.esc) * (1 - f.varia / 2 + t.sorte(wx, wz, 96) * f.varia);
+          const alta = f.alto && !toco;
+          // um empurrãozinho tira o ar de tabuleiro, menos do que se emenda
+          const solto = f.varia ? 0.18 : 0;
+          const x = wx + 0.5 + (t.sorte(wx, wz, 91) - 0.5) * solto;
+          const z = wz + 0.5 + (t.sorte(wx, wz, 92) - 0.5) * solto;
+          const o = por(
+            nome,
+            x,
+            z,
+            {
+              esc,
+              flip: f.varia > 0 && t.sorte(wx, wz, 97) < 0.5,
+              alto: alta,
+              planta: f.planta,
+              vento: toco ? 0 : f.vento,
+              sombra: f.sombra,
+              flags: alta || f.planta ? 1 : 0
+            },
+            f.planta
+          );
+          o.coisa = { x: wx, z: wz };
+          if (toco && volta > 0)
+            o.broto = { volta, nome: nomeCoisa(f, t.sorte(wx, wz, 95)), op: { ...o.op, esc: f.esc * (1 - f.varia / 2 + t.sorte(wx, wz, 96) * f.varia), vento: f.vento, sombra: 0.5 } };
+          if (alta && ALTAS.has(tipo)) o.copa = true;
+          if (f.brilha && volta === undefined) o.luz = { cor: f.brilha, r: 3.2, h: 0.4, i: 0.7, noite: true };
+          // moita baixa ao pé de árvore, como no esboço
+          if (antigo && ALTAS.has(tipo) && !toco && t.sorte(wx, wz, 98) < 0.42 * this.decor) {
+            const m = MOITAS[Math.floor(t.sorte(wx, wz, 99) * 4)];
+            const lado = t.sorte(wx, wz, 100) < 0.5 ? -1 : 1;
+            por(
+              `${m}${Math.floor(t.sorte(wx, wz, 101) * 2)}${Math.floor(t.sorte(wx, wz, 102) * 3)}`,
+              x + lado * 0.85,
+              z + 0.35,
+              { esc: 0.62, planta: true, vento: 0.7, flip: lado < 0, sombra: 0.5 },
+              true
+            );
+          }
+          continue;
+        }
+        if (!antigo) continue;
+        const q = t.sorte(wx, wz, 90);
+        if (q > 0.16 * this.decor || t.celas.has(`${wx},${wz}`) || t.coberto?.(wx, wz)) continue;
+        const x = wx + t.sorte(wx, wz, 91);
+        const z = wz + t.sorte(wx, wz, 92);
+        if (t.margem(x, z) < 0.04) continue;
+        const l = RASTEIRO[t.bioma(x, z)] ?? RASTEIRO.floresta;
+        const e = l[Math.floor(t.sorte(wx, wz, 93) * l.length)];
+        enfeite(e, x, z, Math.floor(t.sorte(wx, wz, 94) * 4), (t.sorte(wx, wz, 103) - 0.5) * 0.3);
+      }
+    }
+    for (const e of t.enfeites?.(c.cx, c.cz) ?? []) if (!t.temPiso(e.x, e.z) && !t.coberto?.(e.x, e.z)) enfeite(e.tipo, e.x, e.z, (e.v ?? 0) & 3);
+    for (const q of andaresDe(c.cx, c.cz)) this.#postos(t, q, itens, pisos);
+  }
+
+  // o que se construiu e o que está largado num andar deste lugar
+  #postos(t, chave, itens, pisos) {
+    const r = t.registros.get(chave);
+    for (const p of t.pecasDe(chave)) {
+      if (p.celas && pisos?.has(`${p.x + p.celas[0][0]},${p.z + p.celas[0][1]}`)) this.#assoalho(t, p, itens);
+      // sem telhado, a boca da escada só ganha corrimão quando há chão construído em volta
+      if (p.tipo === 'escada' && !pisos?.has(`${p.x},${p.z}`) && chaoEmVolta(t, p)) itens.push({ vao: { ...p, z: p.z + ANDAR }, x: p.x + 0.5, z: p.z + ANDAR + 0.5, raioTela: 4 });
+      itens.push({ peca: p, x: p.x + (p.w ?? 0) / 2, z: p.z + (p.h ?? 0) / 2, raioTela: 6 + Math.max(p.w ?? 0, p.h ?? 0) / 2 });
+    }
+    for (const s of Object.values(r?.soltos ?? {})) itens.push({ solto: s, x: s.x, z: s.z, raioTela: 1.5 });
+  }
+
+  // as tábuas do andar de cima, sobre o telhado de baixo, e a boca de cada escada que chega nele
+  #assoalho(t, teto, itens) {
+    for (const [a, b] of teto.celas) {
+      const [x, z] = [teto.x + a, teto.z + b];
+      const p = t.celas.get(`${x},${z}`);
+      if (p?.tipo === 'escada') {
+        if (p.x === x && p.z === z) itens.push({ vao: { ...p, z: z + ANDAR }, x: x + 0.5, z: z + ANDAR + 0.5, raioTela: 4 });
+      } else if (!t.temPiso(x, z + ANDAR)) itens.push({ laje: teto, x: x + 0.5, z: z + ANDAR + 0.5, raioTela: 1.5 });
+    }
+  }
+
+  *itens() {
+    for (const c of this.chunks.values()) yield* c.itens;
+  }
+}
