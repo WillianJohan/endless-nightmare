@@ -1,8 +1,8 @@
-// Gavião, rato, borboleta e vaga-lume, e as versões do avesso dos dois primeiros (Gavião de Arame e Rato de Alfinete).
+// Gavião, rato, borboleta e vaga-lume de dia. O Gavião de Arame e o Rato de Alfinete estão em terra.js.
 // A ave de rapina tem duas asas: a `fechada`, de quando está pousada, e a `aberta`, de quando está no ar.
 import { pesponto, botao, dentroDe } from '../traco.js';
 import { bicho } from './registro.js';
-import { AV, olhos, boca, espinhos, bl, pol, ov, cordao, risco, oval, forma, K } from './comum.js';
+import { bl, pol, ov, cordao, risco, oval, forma, K } from './comum.js';
 
 const corpoAve = (g, c1, peito, barra) => {
   bl(g, [[-24, -34], [-60, -26, 1], [-64, -36], [-58, -46, 1], [-22, -50]], barra, 3.2);
@@ -56,25 +56,6 @@ bicho('gaviao', false, {
     },
   ],
 });
-bicho('gaviao', true, {
-  alto: 108,
-  anda: 'rapina',
-  pecas: [
-    { n: 'longe', papel: 'aberta', fase: 1, pivo: [2, -54], fn: (g) => (g.translate(12, 4), aberta(g, AV.sombra, AV.espinho, AV.espinho)) },
-    { n: 'pes', papel: 'garra', fn: (g) => garras(g, '#c9c2da') },
-    { n: 'corpo', papel: 'corpo', fn: (g) => (corpoAve(g, AV.pele, '#8a5ac0', AV.sombra), espinhos(g, [[-20, -58, -0.6], [-4, -66, -0.2]], 20)) },
-    { n: 'fechada', papel: 'fechada', fn: (g) => fechada(g, AV.sombra, AV.espinho) },
-    {
-      n: 'perto',
-      papel: 'aberta',
-      fase: 0,
-      pivo: [2, -54],
-      // só o arame da asa, com retalho pendurado
-      fn: (g) => (aberta(g, AV.pele, '#c9c2da', AV.sombra), pesponto(g, [[-4, -60], [-30, -112]], AV.linha, 9, 3.4)),
-    },
-    { n: 'cabeca', papel: 'cabeca', pivo: [20, -64], fn: (g) => (cabecaAve(g, '#7a58b0', '#8a68bc'), olhos(g, 24, -84, 8, 16)) },
-  ],
-});
 
 const pezinho = (n, x, cor, fase) => ({ n, papel: 'perna', fase, pivo: [x, -8], fn: (g) => ov(g, x, -4, 8, 4.6, cor, 2.2) });
 const ratinho = (g, c1, baixo) =>
@@ -106,29 +87,6 @@ bicho('rato', false, {
         for (const y of [-16, -11]) risco(g, [[48, y], [66, y + (y + 13) * 1.6]], 1.6, '#f4ead6');
       },
     },
-  ],
-});
-bicho('rato', true, {
-  e: 0.95,
-  alto: 66,
-  anda: 'passo',
-  pecas: [
-    { n: 'rabo', papel: 'rabo', pivo: [-30, -12], fn: (g) => cordao(g, [[-28, -12], [-46, -22], [-60, -10], [-82, -26]], 4.4, AV.linha, 2.2) },
-    pezinho('p0', -18, AV.sombra, 1),
-    pezinho('p1', 14, AV.sombra, 0),
-    {
-      n: 'corpo',
-      papel: 'corpo',
-      fn: (g) => {
-        // as costas são uma almofada de alfinetes
-        for (const [x, y, dx] of [[-24, -34, -9], [-10, -40, -3], [4, -41, 3], [-32, -22, -14]]) {
-          cordao(g, [[x, y], [x + dx, y - 22]], 2.4, '#dfe8ff', 1.6);
-          ov(g, x + dx, y - 24, 5, 5, AV.espinho, 2);
-        }
-        ratinho(g, AV.pele, AV.sombra);
-      },
-    },
-    { n: 'cabeca', papel: 'cabeca', pivo: [14, -22], fn: (g) => (cabecaRato(g, '#7a58b0', AV.goela), olhos(g, 26, -30, 7, 14), boca(g, 44, -13, 24, 13)) },
   ],
 });
 

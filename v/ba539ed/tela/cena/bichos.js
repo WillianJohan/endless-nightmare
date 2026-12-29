@@ -138,6 +138,10 @@ export class Bichos {
     let fecha = false;
     let voa = 0;
     const anda = c.vel > 0.25;
+    // de quem nada: quanto já pegou velocidade (0 a 1) e a força do impulso, que sai de uma vez e se perde aos poucos
+    const nada = ficha.anda === 'nado' ? limita(c.vel / 0.9) : 0;
+    const ciclo = (c.fase * 0.13) % 1;
+    const jorro = ciclo < 0.22 ? suave(ciclo / 0.22) : 1 - suave((ciclo - 0.22) / 0.78);
     const alt = c.alt ?? 0;
     // no galho está no alto, mas de asa fechada
     const noGalho = c.b.est === 'galho' || c.b.est === 'bica';
@@ -151,8 +155,21 @@ export class Bichos {
       voa = 46 + Math.sin(t * 2.6) * 16 + Math.sin(t * 7) * 4;
       rot = 0.18 * Math.sin(t * 3.1);
     } else if (ficha.anda === 'nado') {
+      // boiando, só balança com a água; nadando, quem tem rabo ondula e quem é de jato vai aos impulsos
       y = 3 * Math.sin(t * 2);
-      rot = 0.05 * Math.sin(anda ? c.fase : t * 1.6);
+      rot = 0.05 * Math.sin(t * 1.6) * (1 - nada);
+      sy = 1 + 0.025 * Math.sin(t * 2.2) * (1 - nada);
+      if (ficha.jato) {
+        sy -= 0.17 * nada * (jorro - 0.35);
+        x = 9 * nada * jorro;
+        y += 5 * nada * jorro;
+      } else {
+        rot += (0.085 - 0.03 * peso) * Math.sin(c.fase) * nada;
+        sy += 0.045 * Math.sin(c.fase * 2) * nada;
+        y += 3 * Math.cos(c.fase) * nada;
+        cabY = 2 * Math.sin(c.fase - 0.8) * nada;
+      }
+      sx = 2 - sy;
     } else if (ficha.anda === 'voo') {
       voa = 44 + Math.sin(t * 3) * 8;
       rot = 0.05 * Math.sin(t * 2);
@@ -338,12 +355,23 @@ export class Bichos {
         case 'perna': {
           const f = c.fase + (par % 2) * Math.PI;
           if (anda && ficha.anda === 'passo') return junta(base, mover(Math.cos(f) * (ficha.passada ?? 5), -Math.max(0, Math.sin(f)) * (9 + 4 * peso)));
+          // a nadadeira rema
+          if (ficha.anda === 'nado') return junta(base, emTorno(px, py, 0.5 * Math.sin(f) * nada + 0.12 * Math.sin(t * 1.8 + par) * (1 - nada) + 0.5 * k0));
           if (anda) return junta(base, mover(0, -Math.max(0, Math.sin(f)) * 8));
           return base;
         }
         case 'orelha':
+          // braço de polvo: abre devagar e fecha de uma vez no impulso; no aviso, ergue
+          if (ficha.jato) return junta(base, emTorno(px, py, (0.14 * Math.sin(t * 2.1 + par * 1.4) + (0.42 * jorro - 0.16) * nada - 0.35 * k0 + 0.3 * murcha) * (px < 0 ? -1 : 1)));
           return junta(base, emTorno(px, py, (balanco - 0.5 * murcha) * (par % 2 ? -1 : 1) - 0.25 * murcha));
         case 'rabo':
+          if (ficha.anda === 'nado' && !c.preparo) {
+            // o rabo vai e vem para o fundo da tela, por isso também encurta; a ponta (`fase`) chega depois
+            const at = (p.fase ?? 0) * 0.9;
+            const bate = Math.sin(c.fase - 0.6 - at) * nada;
+            if (ficha.jato) return junta(base, emTorno(px, py, (0.12 * Math.sin(t * 2.4 - at * 2) + 0.1 * bate) * (p.fase ? -1 : 1)), mover(px, py), esticar(1 + 0.22 * (jorro - 0.3) * nada, 1 - 0.4 * jorro * nada), mover(-px, -py));
+            return junta(base, emTorno(px, py, 0.12 * Math.sin(t * 2.2 - at) * (1 - nada) + 0.24 * bate - 0.3 * murcha), mover(px, py), esticar(1 - 0.32 * (0.5 + 0.5 * Math.cos(c.fase - at)) * nada, 1), mover(-px, -py));
+          }
           return junta(base, emTorno(px, py, c.preparo ? 0.3 * k0 + 0.05 * Math.sin(t * 40) : 0.18 * Math.sin(t * (anda ? 9 : 3.2)) - 0.3 * murcha));
         case 'cabeca':
           return junta(base, mover(0, cabY), emTorno(px, py, (anda ? 0.05 * Math.sin(c.fase * 2 - 0.8) : 0.04 * Math.sin(t * 1.7)) + cab));

@@ -1,7 +1,7 @@
-// Raposa, lobo e corvo, de dia e do avesso (Raposa Espectral, Lobo Rasgado e Revoada).
+// Raposa, lobo e corvo de dia, e o Lobo Rasgado. A Raposa Espectral e a Revoada estão em terra.js.
 import { pesponto, botao, dentroDe } from '../traco.js';
 import { bicho } from './registro.js';
-import { AV, olhos, boca, espinhos, rasgo, bl, pol, ov, cordao, xis, risco, oval, forma, K } from './comum.js';
+import { bl, pol, ov, cordao, risco, oval, forma, K } from './comum.js';
 import { BRASA, BREU, olhoBrasa, rachadura, presas, goela, pontos } from './comum.js';
 
 const { pano: P, sombra: S } = BREU;
@@ -55,53 +55,6 @@ bicho('raposa', false, {
         botao(g, 28, -80, 7, '#3b2d4c', '#5d4a72');
         ov(g, 52, -80, 4, 6, K, 0);
         risco(g, [[48, -58], [60, -55], [72, -60]], 2.6);
-      },
-    },
-  ],
-});
-bicho('raposa', true, {
-  alto: 130,
-  pecas: [
-    {
-      n: 'rabo',
-      papel: 'rabo',
-      pivo: [-36, -44],
-      fn: (g) => {
-        rabao(g, '#8a7ac8', '#cfe8ff');
-        for (const [x, y] of [[-94, -96], [-104, -60], [-80, -100]]) bl(
-          g,
-          [[x, y + 9], [x - 5, y - 4], [x + 2, y - 14, 1], [x + 7, y]],
-          '#9fe8ff',
-          2
-        );
-      },
-    },
-    // sem patas: o corpo se desfaz em fiapos e flutua
-    {
-      n: 'corpo',
-      papel: 'corpo',
-      fn: (g) => {
-        tronco(g, '#8a7ac8', '#5a4a9a');
-        for (const [x, h] of [[-30, 26], [-16, 16], [0, 28], [16, 14], [28, 22]]) bl(
-          g,
-          [[x - 8, -28, 1], [x + 8, -28, 1], [x + 3, -28 + h * 0.6], [x - 3, -28 + h, 1], [x - 2, -28 + h * 0.5]],
-          '#8a7ac8',
-          2.6
-        );
-        rasgo(g, -10, -44);
-      },
-    },
-    {
-      n: 'cabeca',
-      papel: 'cabeca',
-      pivo: [20, -54],
-      fn: (g) => {
-        focinho(g, '#9a88d8', '#dcd4ff');
-        ov(g, 28, -80, 10, 11, K, 0);
-        ov(g, 52, -80, 8, 9, K, 0);
-        ov(g, 29, -80, 4.6, 5.6, '#9fe8ff', 0);
-        ov(g, 53, -80, 3.6, 4.6, '#9fe8ff', 0);
-        pesponto(g, [[44, -55], [74, -61]], K, 7, 4);
       },
     },
   ],
@@ -293,29 +246,5 @@ bicho('corvo', false, {
       )
     },
     { n: 'asa', papel: 'asa', pivo: [-2, -42], fn: (g) => asa(g, '#3a3450') },
-  ],
-});
-// a revoada: um bando de retalhos pretos que voa junto
-const voadora = (n, x, y, k, fase) => [
-  {
-    n: `corpo${n}`,
-    papel: 'voa',
-    fase,
-    pivo: [x, y - 36 * k],
-    fn: (g) => (
-      ave(g, AV.pele, AV.sombra, x, y, k),
-      ov(g, x + 16 * k, y - 60 * k, 6.4 * k, 6.4 * k, AV.olho, 2.4),
-      oval(g, x + 17 * k, y - 60 * k, 1.8 * k, 4 * k, K)
-    )
-  },
-  { n: `asa${n}`, papel: 'asa', fase, pivo: [x - 2 * k, y - 42 * k], fn: (g) => (g.translate(x, y), g.scale(k, k), asa(g, '#8a5ac0')) },
-];
-bicho('corvo', true, {
-  alto: 140,
-  anda: 'voo',
-  sombra: 1.4,
-  pecas: [
-    ...voadora(0, -44, -52, 0.85, 0), ...voadora(1, 34, -70, 0.75, 2), ...voadora(2, -4, -20, 1.05, 4), ...voadora(3, 46, -14, 0.65, 1),
-    ...voadora(4, -46, -2, 0.6, 3)
   ],
 });

@@ -5,8 +5,9 @@ import { bicho } from './registro.js';
 import { bl, pol, ov, cordao, risco, oval, forma, K } from './comum.js';
 
 // o molde: pernas, braço de trás, tronco, cabeça e, por cima, o braço que segura a arma. `quadril` e `ombro` são alturas (negativas)
+// `arma` vai na mão da frente e `outra`, se houver, na de trás; as duas sobem no aviso
 // `noCorpo` e `naCabeca` são peças a mais, postas logo depois do tronco e da cabeça (olhos que piscam, boca na barriga)
-export function emPe(tipo, { avesso = false, e, alto, quadril, ombro, abre, perna, pe, pele, sombra, grosso, tronco, cabeca, pescoco, arma, mao = [30, 10], noCorpo = [], naCabeca = [], ...resto }) {
+export function emPe(tipo, { avesso = false, e, alto, quadril, ombro, abre, perna, pe, pele, sombra, grosso, tronco, cabeca, pescoco, arma, outra, mao = [30, 10], noCorpo = [], naCabeca = [], ...resto }) {
   const p = (n, x, cor, fase) => ({
     n, papel: 'perna', fase, pivo: [x, quadril],
     fn: (g) => {
@@ -35,7 +36,7 @@ export function emPe(tipo, { avesso = false, e, alto, quadril, ombro, abre, pern
     e,
     alto,
     pecas: [
-      braco('b0', abre, sombra, 1),
+      braco('b0', abre, sombra, 1, outra),
       p('p0', -abre * 0.7, sombra, 1),
       p('p1', abre * 0.7, pele, 0),
       { n: 'corpo', papel: 'corpo', fn: tronco },

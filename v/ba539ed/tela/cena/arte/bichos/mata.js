@@ -1,8 +1,8 @@
-// Sapo, cervo, javali e urso: de dia bicho de pano manso; do avesso, o mesmo pano rasgado, com dentes e olhos acesos.
+// Sapo, cervo, javali e urso de dia, e o Sapo Corrosivo. Os outros três do avesso estão em terra.js.
 import { pesponto, botao, dentroDe } from '../traco.js';
 import { bicho } from './registro.js';
-import { AV, olhos, boca, espinhos, rasgo, bl, pol, ov, cordao, xis, risco, oval, forma, K } from './comum.js';
-import { BRASA, BREU, olhoBrasa, rachadura, presas as fileira, goela, pontos } from './comum.js';
+import { bl, pol, ov, cordao, risco, oval, forma, K } from './comum.js';
+import { BREU, olhoBrasa, rachadura, presas as fileira, goela, pontos } from './comum.js';
 
 const { pano: P, sombra: S } = BREU;
 
@@ -154,43 +154,6 @@ bicho('cervo', false, {
     },
   ],
 });
-bicho('cervo', true, {
-  alto: 196,
-  pecas: [
-    perna('p0', -34, 0, 12, 56, AV.sombra, AV.goela, 1),
-    perna('p1', 14, 0, 12, 56, AV.sombra, AV.goela, 0),
-    {
-      n: 'corpo',
-      papel: 'corpo',
-      fn: (g) => {
-        lombo(g, AV.pele, AV.sombra, '#8a5ac0');
-        espinhos(g, [[-40, -84, -0.5], [-22, -90, -0.2], [-4, -92], [14, -88, 0.2]], 24);
-        rasgo(g, -22, -62, 1.2);
-        for (const x of [0, 10, 20]) risco(g, [[x, -74], [x - 4, -52]], 3, '#e9e4f4');
-      },
-    },
-    perna('p2', -20, 4, 13, 58, AV.pele, AV.goela, 0),
-    perna('p3', 28, 4, 13, 58, AV.pele, AV.goela, 1),
-    {
-      n: 'cabeca',
-      papel: 'cabeca',
-      pivo: [30, -76],
-      fn: (g) => {
-        galhada(g, 30, -122, -1, '#e8dcc0', 1.5);
-        galhada(g, 52, -122, 1, '#e8dcc0', 1.5);
-        for (const [x, y] of [[-6, -188], [90, -188], [42, -154]]) cordao(g, [[x, y], [x + 4, y + 18]], 2.4, AV.linha, 1);
-        bl(g, [[18, -68], [24, -100], [44, -106], [50, -80], [40, -60]], AV.pele, 3);
-        bl(g, [[22, -100], [28, -128], [52, -132], [70, -116], [88, -94], [78, -82], [52, -84], [30, -88]], '#d8d0e4', 3.6);
-        ov(g, 46, -110, 10, 11, K, 0);
-        ov(g, 67, -108, 8, 9, K, 0);
-        ov(g, 48, -109, 3.6, 4.4, AV.olho, 0);
-        ov(g, 68, -107, 3, 3.6, AV.olho, 0);
-        ov(g, 82, -92, 4, 3, K, 0);
-        pesponto(g, [[52, -90], [80, -84]], K, 7, 4);
-      },
-    },
-  ],
-});
 
 // ---- javali
 const presas = (g, x, y, k) => {
@@ -241,37 +204,6 @@ bicho('javali', false, {
     },
   ],
 });
-bicho('javali', true, {
-  e: 1.08,
-  alto: 116,
-  pecas: [
-    perna('p0', -36, 0, 16, 32, AV.sombra, AV.goela, 1),
-    perna('p1', 14, 0, 16, 32, AV.sombra, AV.goela, 0),
-    {
-      n: 'corpo',
-      papel: 'corpo',
-      fn: (g) => {
-        barril(g, AV.pele, AV.sombra, AV.espinho);
-        forma(g, [[-30, -76, 1], [-18, -58, 1], [-26, -52, 1], [-12, -28, 1], [-20, -50, 1], [-10, -56, 1], [-22, -78, 1]], AV.goela);
-        for (const [x, y] of [[-20, -66], [-19, -40]]) xis(g, x, y, 6, '#ff9aa8', 3);
-        rasgo(g, 12, -46);
-      },
-    },
-    perna('p2', -24, 4, 17, 34, AV.pele, AV.goela, 0),
-    perna('p3', 28, 4, 17, 34, AV.pele, AV.goela, 1),
-    {
-      n: 'cabeca',
-      papel: 'cabeca',
-      pivo: [24, -46],
-      fn: (g) => {
-        focinho(g, '#7a58b0');
-        olhos(g, 34, -56, 9, 20);
-        boca(g, 46, -28, 40, 20);
-        presas(g, 44, -24, 1.3);
-      },
-    },
-  ],
-});
 
 // ---- urso
 const corpao = (g, c1, c2, peito) => {
@@ -311,46 +243,6 @@ bicho('urso', false, {
         ov(g, 46, -134, 4.6, 6, K, 0);
         risco(g, [[34, -102], [46, -98], [60, -103]], 3);
       },
-    },
-  ],
-});
-bicho('urso', true, {
-  e: 1.16,
-  alto: 188,
-  pecas: [
-    perna('p0', -38, 0, 24, 42, AV.sombra, AV.goela, 1),
-    perna('p1', 16, 0, 24, 42, AV.sombra, AV.goela, 0),
-    {
-      n: 'corpo',
-      papel: 'corpo',
-      fn: (g) => {
-        corpao(g, AV.pele, AV.sombra, '#8a5ac0');
-        espinhos(g, [[-50, -108, -0.8], [-34, -128, -0.4], [-12, -136], [12, -134, 0.3]], 34);
-        // o peito aberto, costurado, com o coração do avesso
-        bl(g, [[4, -84], [24, -92], [40, -66], [22, -38], [6, -58]], AV.goela, 3);
-        ov(g, 21, -66, 11, 13, '#ff4562', 3);
-        oval(g, 18, -70, 4, 5, '#ffb0b8');
-        pesponto(g, [[2, -84], [6, -56], [22, -36]], AV.dente, 10, 6);
-      },
-    },
-    perna('p2', -26, 4, 27, 44, AV.pele, AV.goela, 0),
-    perna('p3', 32, 4, 27, 44, AV.pele, AV.goela, 1),
-    {
-      n: 'cabeca',
-      papel: 'cabeca',
-      pivo: [16, -104],
-      fn: (g) => {
-        cara(g, '#7a58b0', '#8a68bc');
-        olhos(g, 14, -134, 11, 32);
-      },
-    },
-    { n: 'boca', papel: 'boca', pivo: [42, -102], solta: true, fn: (g) => boca(g, 40, -100, 50, 30) },
-    {
-      n: 'garras',
-      papel: 'perna',
-      fase: 1,
-      solta: true,
-      fn: (g) => [18, 30, 42].forEach((x) => pol(g, [[x, -6], [x + 12, 7], [x + 9, -8]], AV.dente, 2.4))
     },
   ],
 });

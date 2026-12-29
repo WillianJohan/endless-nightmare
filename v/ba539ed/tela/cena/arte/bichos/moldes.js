@@ -1,7 +1,7 @@
 // Moldes de corpo para a fauna: quadrúpede, miúdo, ave e rastejante. Cada espécie diz as cores e o que tem de próprio (rabo, orelha,
 // marcas); o molde devolve as peças prontas para `bicho` (registro.js).
 import { pesponto, botao, dentroDe } from '../traco.js';
-import { AV, olhos, boca, espinhos, rasgo, bl, pol, ov, cordao, risco, oval, forma, K } from './comum.js';
+import { bl, pol, ov, cordao, risco, oval, forma, K } from './comum.js';
 
 const PONTO = '#f7e7c4';
 export const olhinho = (g, x, y, r = 6) => botao(g, x, y, r, '#3b2d4c', '#5d4a72');
@@ -17,7 +17,7 @@ const perna = (n, x, y, w, h, cor, pe, fase) => ({
   },
 });
 // de quatro, do tamanho de cachorro, gato e texugo. `c`: { pelo, sombra, barriga, pe }; `h`: altura da perna; `gordo`: barriga funda
-export function quadrupede({ c, h = 30, gordo = 0, rabo, marcas, cabeca, avesso, extra = [] }) {
+export function quadrupede({ c, h = 30, gordo = 0, rabo, marcas, cabeca }) {
   const topo = -h - 32;
   const tronco = (g) =>
     dentroDe(
@@ -37,16 +37,13 @@ export function quadrupede({ c, h = 30, gordo = 0, rabo, marcas, cabeca, avesso,
       n: 'corpo',
       papel: 'corpo',
       fn: (g) => {
-        if (avesso) espinhos(g, [[-32, topo + 10, -0.5], [-14, topo + 3, -0.2], [6, topo + 4, 0.1]], 22);
         tronco(g);
-        if (avesso) rasgo(g, -14, topo + 18);
-        else pesponto(g, [[-6, topo + 2], [-10, -h + 6]], PONTO, 10, 4);
+        pesponto(g, [[-6, topo + 2], [-10, -h + 6]], PONTO, 10, 4);
       },
     },
     perna('p2', -18, 3, 13, h, c.pelo, c.pe, 0),
     perna('p3', 24, 3, 13, h, c.pelo, c.pe, 1),
     { n: 'cabeca', papel: 'cabeca', pivo: [22, topo + 12], fn: (g) => (g.translate(0, topo + 62), cabeca(g)) },
-    ...extra,
   ];
 }
 // a cabeça de lado, com o focinho comprido (`bico` 20) ou curto (`bico` 4). Desenhada para um corpo com o topo em -62
@@ -59,12 +56,9 @@ export const orelhas = (g, cor, dentro, { alto = 24, larg = 11, xs = [14, 42], c
     bl(g, [[x - larg * 0.45, -89], [x - 1 + cai * 0.7, -90 - alto * 0.65, 1], [x + larg * 0.45, -90]], dentro, 0);
   }
 };
-// a cara do avesso: olhos acesos e, à parte, a boca que abre e fecha
-export const caraBrava = (g, x = 24, y = -78, r = 9, abre = 24) => olhos(g, x, y, r, abre);
-export const bocarra = (x, y, larg, alto) => ({ n: 'boca', papel: 'boca', pivo: [x, y], solta: true, fn: (g) => boca(g, x, y, larg, alto) });
 
 // miúdo de barriga no chão: esquilo e ouriço. `costas` desenha por trás do corpo
-export function miudo({ c, rabo, costas, cabeca, frente, avesso }) {
+export function miudo({ c, rabo, costas, cabeca, frente }) {
   const pe = (n, x, fase) => ({ n, papel: 'perna', fase, pivo: [x, -8], fn: (g) => ov(g, x, -4, 8.5, 5, c.pe, 2.2) });
   return [
     ...(rabo ? [{ n: 'rabo', papel: 'rabo', pivo: [-26, -12], fn: rabo }] : []),
@@ -77,7 +71,7 @@ export function miudo({ c, rabo, costas, cabeca, frente, avesso }) {
         costas?.(g);
         dentroDe(g, [[-34, -12], [-32, -34], [-10, -46], [16, -42], [30, -24], [22, -6], [-22, -4]], c.pelo, () => forma(g, [[-40, -14], [0, -15], [36, -24], [26, 4], [-30, 4]], c.barriga), 3.2);
         frente?.(g);
-        if (!avesso) pesponto(g, [[-16, -40], [-18, -14]], PONTO, 8, 3);
+        pesponto(g, [[-16, -40], [-18, -14]], PONTO, 8, 3);
       },
     },
     { n: 'cabeca', papel: 'cabeca', pivo: [14, -28], fn: cabeca },
@@ -125,14 +119,13 @@ export function ave({ c, rabo, cabeca, peito, gorda = 0 }) {
 }
 
 // rastejante: o corpo é um cordão ondulado em três pedaços, que balançam fora de passo
-export function rastejante({ cor, barriga, marca, cabeca, avesso }) {
+export function rastejante({ cor, barriga, marca, cabeca }) {
   const gomo = (g, pts, w) => {
     cordao(g, pts, w, cor, 3);
     cordao(g, pts.map(([x, y]) => [x, y + w * 0.22]), w * 0.34, barriga, 0);
     pts.slice(0, -1).forEach(([x, y], i) => {
       const [u, v] = pts[i + 1];
-      if (avesso) pol(g, [[(x + u) / 2 - 6, (y + v) / 2 - w * 0.4], [(x + u) / 2, (y + v) / 2 - w * 0.4 - 15], [(x + u) / 2 + 7, (y + v) / 2 - w * 0.4]], marca, 2.4);
-      else ov(g, (x + u) / 2, (y + v) / 2 - w * 0.14, w * 0.36, w * 0.24, marca, 1.6);
+      ov(g, (x + u) / 2, (y + v) / 2 - w * 0.14, w * 0.36, w * 0.24, marca, 1.6);
     });
   };
   return [
@@ -149,4 +142,4 @@ export function rastejante({ cor, barriga, marca, cabeca, avesso }) {
     },
   ];
 }
-export { AV, olhos, boca, espinhos, rasgo, bl, pol, ov, cordao, risco, oval, forma, K, pesponto, dentroDe };
+export { bl, pol, ov, cordao, risco, oval, forma, K, pesponto, dentroDe };
