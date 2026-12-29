@@ -1,0 +1,277 @@
+/* O especial, as magias que se abrem ao segurar e as dicas de luta. */
+
+/* ONDE FICAM O ESPECIAL E A MAGIA NO TOQUE. Mude só aqui: é o centro do botão, contado do centro do golpe para a esquerda (x) e para
+   cima (y). O especial fecha o quadrado com o golpe, o dash e o usar; a magia fica acima do dash, e as três magias se abrem ao lado dela.
+   Vale por cima do que toque.css diz destes dois. */
+.botoes {
+  --especial-x: 86px;
+  --especial-y: 86px;
+  --magia-x: 0px;
+  --magia-y: 160px;
+}
+.botoes .especial {
+  --x: var(--especial-x);
+  --y: var(--especial-y);
+}
+.botoes .magia {
+  --x: var(--magia-x);
+  --y: var(--magia-y);
+}
+.acao.especial {
+  background: rgba(150, 88, 22, 0.9);
+}
+/* a recarga: a sombra vai encolhendo em volta do botão */
+.recarga {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(rgba(24, 14, 30, 0.76) calc(var(--falta, 0) * 1turn), transparent 0);
+  pointer-events: none;
+}
+.conta {
+  display: none;
+  position: absolute;
+  inset: 0;
+  place-items: center;
+  font: 24px Londrina;
+  color: var(--creme);
+  -webkit-text-stroke: 5px var(--k);
+  paint-order: stroke;
+  pointer-events: none;
+}
+.esfria > .conta {
+  display: grid;
+}
+/* sem poder usar: apaga o desenho, e não o botão */
+.botoes .especial.vazio {
+  opacity: 1;
+  background: rgba(70, 58, 72, 0.88);
+}
+.especial.vazio .ic,
+.do-especial.vazio .ic {
+  filter: grayscale(0.9);
+  opacity: 0.45;
+}
+.especial:not(.esfria, .vazio) {
+  box-shadow: 0 0 0 2px #ffd36b;
+}
+.especial.nega,
+.do-especial.nega {
+  animation: nega 0.3s linear 2;
+}
+/* no toque o especial tem botão próprio */
+.toque .do-especial,
+.toque .qual {
+  display: none;
+}
+.do-especial,
+.feitico {
+  position: relative;
+}
+.s.do-especial .conta {
+  inset: 0;
+  font: 2.6rem/1 Londrina;
+  -webkit-text-stroke: 0.5rem var(--k);
+}
+.qual {
+  position: absolute;
+  left: 50%;
+  top: -1.9rem;
+  translate: -50%;
+  pointer-events: none;
+}
+.qual .glifo {
+  position: static;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  padding: 0 0.4rem;
+  font: 1.6rem Londrina;
+  border-width: 0.3rem;
+  opacity: 1;
+}
+
+/* o revide: o golpe brilha enquanto vale */
+.botoes .atacar.revide {
+  background: #e39a1c;
+  box-shadow: 0 0 0 4px #ffe58a;
+}
+.botoes .acao.ensina {
+  animation: ensina 0.7s ease-in-out infinite alternate;
+}
+@keyframes ensina {
+  to {
+    box-shadow: 0 0 0 6px #ffe58a;
+  }
+}
+
+/* a magia fica sempre à vista: sem Linha que chegue, apaga só o desenho */
+.toque .botoes .magia:is(.vazio, .sem-uso) {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.botoes .magia.vazio .ic {
+  opacity: 0.5;
+}
+/* três pontos no botão: há mais ao segurar */
+.magia .mais {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 22px;
+  height: 6px;
+  translate: -50%;
+  background: radial-gradient(circle, var(--creme) 2px, var(--k) 2.4px 3px, transparent 3.2px) 0 0 / 7.33px 6px;
+}
+.magias {
+  position: absolute;
+  right: calc(max(14px, env(safe-area-inset-right)) + 38px + var(--magia-x) + 40px);
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 38px + var(--magia-y) - 30px);
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+  pointer-events: none;
+}
+.magias[hidden] {
+  display: none;
+}
+.magias .opcao {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--creme);
+  background: #3a2a3f;
+  border: 3px solid var(--k);
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+}
+.magias .opcao[hidden] {
+  display: none;
+}
+.magias .ic {
+  width: 74%;
+  height: 74%;
+}
+.magias b {
+  position: absolute;
+  right: -2px;
+  bottom: -4px;
+  font: 18px Londrina;
+  color: #ff9ae0;
+  -webkit-text-stroke: 4px var(--k);
+  paint-order: stroke;
+}
+.magias small {
+  position: absolute;
+  top: -19px;
+  font: 16px Londrina;
+  opacity: 1;
+  -webkit-text-stroke: 4px var(--k);
+  paint-order: stroke;
+}
+.magias .atual {
+  background: #7a3a6a;
+}
+.magias .on {
+  background: #b5487f;
+  scale: 1.14;
+}
+.magias .sem .ic {
+  filter: grayscale(0.8) brightness(0.7);
+}
+/* escolhendo, o que está atrás das magias sai da frente */
+.toque .botoes.escolhendo .acao:not(.magia, .atacar) {
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+/* a dica de luta: em cima, no meio, fora do caminho do boneco e dos dedos */
+.licao {
+  position: absolute;
+  left: 50%;
+  top: 9rem;
+  translate: -50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  width: max-content;
+  max-width: min(56rem, 46vw);
+  padding: 0.6rem 1.6rem 0.6rem 1rem;
+  color: var(--texto);
+  background: var(--papel);
+  border: 0.4rem solid var(--k);
+  border-radius: 1.4rem 1.1rem 1.5rem 1rem;
+  pointer-events: none;
+  animation: desce 0.18s ease-out;
+}
+.licao[hidden] {
+  display: none;
+}
+.licao > .ic {
+  flex: none;
+  width: 5.6rem;
+  height: 5.6rem;
+}
+.licao b {
+  font: 2.5rem/1.1 Londrina;
+}
+.licao p {
+  font-size: 2.1rem;
+  line-height: 1.25;
+}
+.licao p .ic {
+  display: inline-block;
+  width: 3rem;
+  height: 3rem;
+  margin: -0.6rem 0.1rem;
+  vertical-align: middle;
+  background: #3a2a3f;
+  border-radius: 50%;
+}
+.licao p .glifo {
+  margin: 0 0.3rem;
+  min-width: 2.8rem;
+  height: 2.8rem;
+  font-size: 1.7rem;
+  border-width: 0.3rem;
+}
+@keyframes desce {
+  from {
+    translate: -50% -2rem;
+    opacity: 0;
+  }
+}
+@media (max-height: 520px) {
+  /* os avisos descem enquanto há dica no alto */
+  .toque #painel:has(.licao:not([hidden])) .avisos {
+    margin-top: 78px;
+  }
+  .toque .licao {
+    top: 8px;
+    gap: 9px;
+    max-width: 42vw;
+    padding: 4px 12px 5px 7px;
+    border-width: 3px;
+  }
+  .toque .licao > .ic {
+    width: 38px;
+    height: 38px;
+  }
+  .toque .licao b {
+    font-size: 18px;
+  }
+  .toque .licao p {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .toque .licao p .ic {
+    width: 22px;
+    height: 22px;
+    margin: -4px 1px;
+  }
+}
