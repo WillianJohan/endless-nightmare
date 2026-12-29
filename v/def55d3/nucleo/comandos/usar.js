@@ -1,0 +1,173 @@
+// Usar o que está no mundo: catar, cortar, abrir portão, recolher armadilha e pegar a trouxa.
+import { ARMADURA, GENTE, VOLTA } from '../dados/regras.js';
+import { ITENS, PECAS } from '../dados/itens.js';
+import { BICHOS } from '../dados/bichos.js';
+import { COISAS } from '../dados/biomas.js';
+import { distPeca } from '../terreno.js';
+import { novo, por, espacosCom } from '../bolsa.js';
+import { saquear } from '../lugares/saque.js';
+import { batidas, cortar, ferramentaNaBolsa, pede, selada, serveNa } from '../corte.js';
+import { atravessar } from '../cavernas.js';
+import { escadaLeva } from '../andares.js';
+import { parDaPorta } from '../casa.js';
+import { num, perto, alcanca } from './comum.js';
+
+export const USAR = {
+  // catar, cortar, abrir portão, recolher armadilha
+  usar(m, j, c) {
+    if (j.recarga > 0.05) return false;
+    if (c.k === 'solto') {
+      const s = m.solto(c.id);
+      if (!s || !perto(j, s.x, s.z)) return false;
+      j.recarga = 0.15;
+      if (s.i === 'trouxa') return abrirTrouxa(m, j, s);
+      const { id, x, z, ...coisa } = s;
+      const sobra = por(j.bolsa, coisa);
+      if (sobra && sobra.n === s.n) {
+        m.evento('cheia', j.x, j.z, { j: j.id });
+        return false;
+      }
+      m.tirarSolto(s);
+      if (sobra) m.largar(sobra, s.x, s.z, 0);
+      j.v++;
+      m.evento('pegou', s.x, s.z, { j: j.id, i: s.i, n: s.n - (sobra?.n ?? 0) });
+      return true;
+    }
+    // inseto se pega com a mão
+    if (c.k === 'bicho') {
+      const b = m.bichos.get(c.id);
+      const i = b && BICHOS[b.tipo].pega;
+      if (!i || b.sumido || b.morreu || !perto(j, b.x, b.z)) return false;
+      j.recarga = 0.25;
+      b.morreu = true;
+      m.dar(j, novo(i));
+      m.evento('pegou', b.x, b.z, { j: j.id, i, n: 1 });
+      return true;
+    }
+    if (c.k === 'coisa') {
+      if (!num(c.x) || !num(c.z) || !perto(j, c.x + 0.5, c.z + 0.5)) return false;
+      const o = m.terreno.coisaEm(c.x, c.z, m.tempo);
+      if (!o || o.tirado) return false;
+      const d = COISAS[o.tipo];
+      if (d.passagem) return atravessar(m, j, o.x, o.z);
+      if (selada(m, j, o)) return false;
+      if (d.abre) return abrir(m, j, o, d);
+      if (d.da) {
+        j.recarga = 0.25;
+        for (const [i, n] of Object.entries(d.da)) m.dar(j, novo(i, n));
+        m.terreno.tirar(o.x, o.z, m.tempo + VOLTA.catar);
+        const [i, n] = Object.entries(d.da)[0];
+        m.evento('pegou', o.x + 0.5, o.z + 0.5, { j: j.id, i, n });
+        return true;
+      }
+      if (pede(d)) {
+        // com a ferramenta guardada, ela vem para a mão sozinha
+        const k = serveNa(j.mao, d) ? -1 : ferramentaNaBolsa(j.bolsa, d);
+        if (k >= 0) {
+          [j.mao, j.bolsa[k]] = [j.bolsa[k], j.mao];
+          j.v++;
+          m.evento('vestiu', j.x, j.z, { j: j.id });
+        }
+        if (batidas(j.mao, d) === Infinity) {
+          m.evento(d.raro ? 'picaretaFraca' : 'semPicareta', j.x, j.z, { j: j.id });
+          return false;
+        }
+        j.recarga = 0.5;
+        cortar(m, j, o, d);
+        return true;
+      }
+      return false;
+    }
+    if (c.k === 'peca') {
+      const p = m.terreno.peca(c.id);
+      if (!p || !alcanca(j, p)) return false;
+      if (PECAS[p.tipo].sobe) {
+        // sobe-se andando; usar só responde por que ela ainda não leva a lugar nenhum
+        if (!escadaLeva(m.terreno, p)) m.evento('recusou', j.x, j.z, { j: j.id, motivo: 'escadaSemSubida' });
+        return false;
+      }
+      const colhe = PECAS[p.tipo].colhe;
+      if (colhe && m.tempo - p.desde >= colhe.cada) {
+        for (const [i, n] of Object.entries(colhe.da)) {
+          m.dar(j, novo(i, n));
+          m.evento('pegou', j.x, j.z, { j: j.id, i, n });
+        }
+        p.desde = m.tempo;
+        j.recarga = 0.3;
+        m.terreno.pecaMudou(p);
+        return true;
+      }
+      if (PECAS[p.tipo].porta) {
+        const { par } = parDaPorta(m.terreno, p);
+        const folhas = par ? [p, par] : [p];
+        const abre = !p.aberto;
+        if (!abre && folhas.some((f) => m.vivos.some((o) => distPeca(f, o.x, o.z) < GENTE.raio))) return false;
+        for (const f of folhas) f.aberto = abre;
+        if (par) m.terreno.pecaMudou(par);
+        j.recarga = 0.3;
+        m.terreno.pecaMudou(p);
+        m.evento('portao', p.x + 0.5, p.z + 0.5);
+        return true;
+      }
+      if (p.tipo === 'armadilha' && p.pegou) {
+        for (const [i, n] of Object.entries(p.pegou)) {
+          m.dar(j, novo(i, n));
+          m.evento('pegou', j.x, j.z, { j: j.id, i, n });
+        }
+        p.pegou = null;
+        p.usos -= 1;
+        if (p.usos <= 0) m.terreno.tirarPeca(p);
+        else m.terreno.pecaMudou(p);
+        return true;
+      }
+    }
+    return false;
+  },
+};
+
+// o que sai é sorteado pela semente, e o recipiente aberto não volta
+function abrir(m, j, o, d) {
+  j.recarga = 0.4;
+  m.terreno.tirar(o.x, o.z, -1);
+  const saque = saquear(d.saque, (sal) => m.terreno.sorte(o.x, o.z, 1100 + sal));
+  const itens = saque.map((e) => [e.i, e.n]);
+  let caiu = false;
+  for (const e of saque) {
+    const { i, n } = e;
+    if (m.dar(j, e, true)) caiu = true;
+    m.evento('pegou', o.x + 0.5, o.z + 0.5, { j: j.id, i, n, saque: true });
+  }
+  // o aviso de quem abriu mostra tudo junto; `caiu` diz que algo não coube e ficou no chão
+  m.evento('abriu', o.x + 0.5, o.z + 0.5, { j: j.id, tipo: o.tipo, itens, caiu });
+  return true;
+}
+
+function abrirTrouxa(m, j, s) {
+  const resto = [];
+  for (const e of s.itens) {
+    // o que se veste volta para o lugar se ele estiver vago
+    const d = ITENS[e.i];
+    if (d.mochila && !j.mochila) {
+      j.mochila = e;
+      while (j.bolsa.length < espacosCom(e)) j.bolsa.push(null);
+      continue;
+    }
+    const lugar = ARMADURA.find((l) => d[l]);
+    if (lugar && !j[lugar]) {
+      j[lugar] = e;
+      continue;
+    }
+    resto.push(e);
+  }
+  const sobra = resto.map((e) => por(j.bolsa, e)).filter(Boolean);
+  j.v++;
+  m.evento('trouxa', s.x, s.z, { j: j.id });
+  if (sobra.length) {
+    s.itens = sobra;
+    m.terreno.mudou(s.id.split('|')[0]);
+    return true;
+  }
+  m.tirarSolto(s);
+  for (const o of Object.values(m.jogadores)) o.trouxas = o.trouxas.filter((t) => t.id !== s.id);
+  return true;
+}
