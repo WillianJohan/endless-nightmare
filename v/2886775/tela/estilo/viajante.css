@@ -1,0 +1,240 @@
+/* a janela de um viajante e os balões do que dizem */
+.conversa .janela {
+  width: 58rem;
+}
+:root:has(.veujanela.conversa:not([hidden])) {
+  --cabe: min(100vw / 66, 100vh / 66);
+}
+.conversa .fala {
+  font: 2.3rem/1.15 Patrick, sans-serif;
+  padding: 0.8rem 1.4rem;
+  border-left: 0.6rem solid var(--ponto);
+}
+.trocas {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 0.6rem;
+}
+.troca {
+  display: grid;
+  grid-template-columns: 1fr 3rem 1fr;
+  align-items: center;
+  column-gap: 0.8rem;
+  padding: 0.5rem 1rem;
+  font: 2.1rem Londrina;
+  color: var(--texto);
+  border: 0.3rem solid var(--k);
+  border-radius: 1.4rem;
+}
+.troca .lado-troca {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+  line-height: 1;
+}
+.troca .ic {
+  flex: none;
+  width: 4.4rem;
+  height: 4.4rem;
+}
+/* a ponta é desenhada: nem toda fonte tem o sinal de seta */
+.troca .vira {
+  width: 0;
+  height: 0;
+  justify-self: center;
+  border-left: 1.8rem solid var(--k);
+  border-block: 1.1rem solid transparent;
+}
+.troca small {
+  grid-column: 1 / -1;
+  font-size: 1.7rem;
+  opacity: 0.8;
+}
+.troca.nao .ic {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+/* na feira dos duendes, o que roubaram da própria pessoa */
+.troca.sua {
+  border-color: var(--ponto);
+  outline: 0.3rem dashed var(--ponto);
+  outline-offset: 0.3rem;
+}
+.troca.sua small {
+  opacity: 1;
+}
+.comida {
+  position: relative;
+  width: 6.4rem;
+  height: 6.4rem;
+  display: grid;
+  place-items: center;
+  border: 0.3rem solid var(--k);
+  border-radius: 1.4rem;
+}
+.comida .ic {
+  width: 5rem;
+  height: 5rem;
+}
+.comida b {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0;
+  font: 2rem Londrina;
+  color: var(--texto);
+}
+.convite {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+}
+.conversa .corpo > .fazer {
+  justify-self: start;
+}
+.convite .fazer.nao {
+  filter: grayscale(0.8);
+  opacity: 0.6;
+}
+.convite small {
+  font: 1.9rem Londrina;
+}
+.saidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.6rem 0 0.8rem;
+}
+.saidas .fazer {
+  gap: 0.6rem;
+}
+.saidas .fazer .ic {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.saidas .fazer.nao {
+  filter: grayscale(0.8);
+  opacity: 0.6;
+}
+.cobranca small {
+  display: block;
+  font: 1.9rem Londrina;
+}
+/* a ferraria: o que se vai deixar com o ferreiro fica marcado */
+.ferraria p {
+  margin: 0.6rem 0 0;
+}
+.ferraria .s.on {
+  outline: 0.4rem solid var(--ponto);
+}
+/* o que se encomenda ao artesão, e a prova da roupa que se dá a um morador */
+.encomenda {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+.encomenda .ic {
+  width: 4.4rem;
+  height: 4.4rem;
+}
+.vitrine-dele {
+  display: grid;
+  gap: 0.8rem 2rem;
+  margin-top: 1rem;
+}
+.catalogo {
+  align-content: start;
+}
+.catalogo .uso {
+  display: none;
+}
+.catalogo .s.nao .ic {
+  opacity: 0.45;
+}
+.materiais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin-top: 0.6rem;
+}
+.materiais span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.materiais .ic {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.materiais .falta {
+  color: var(--ponto);
+}
+.provador {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 1rem;
+}
+.provador .de-corpo {
+  width: 13rem;
+}
+.provador .fila {
+  margin-top: 0.8rem;
+}
+/* celular deitado: as trocas de um lado, a comida e o convite do outro */
+@media (max-height: 520px) {
+  .conversa {
+    padding: 0.4rem 0;
+  }
+  .conversa .janela {
+    width: 100rem;
+  }
+  .conversa .janela .corpo {
+    grid-template-columns: 1.25fr 1fr;
+    align-content: start;
+    column-gap: 3rem;
+  }
+  .conversa .fala {
+    grid-column: 1 / -1;
+  }
+  .conversa .corpo > .cobranca {
+    grid-column: 1 / -1;
+  }
+  .vitrine-dele {
+    grid-template-columns: 1.35fr 1fr;
+  }
+  .conversa .corpo > .fala + div:has(.trocas) {
+    grid-row: span 3;
+  }
+  :root:has(.veujanela.conversa:not([hidden])) {
+    --cabe: min(100vw / 106, 100vh / 54);
+  }
+}
+.baloes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.balao {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  width: max-content;
+  max-width: 30rem;
+  transform: translate(-50%, -100%);
+  padding: 0.4rem 1.2rem;
+  text-align: center;
+  font: max(2.2rem, 14px) / 1.1 Patrick, sans-serif;
+  color: var(--texto);
+  background: var(--papel);
+  border: 0.3rem solid var(--k);
+  border-radius: 1.4rem;
+}
+.balao.ameaca {
+  color: #fff2e8;
+  background: #6d1830;
+}

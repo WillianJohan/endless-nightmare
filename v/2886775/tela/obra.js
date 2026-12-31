@@ -1,0 +1,291 @@
+// Construir: escolher a peça, mirar o lugar e pedir para pôr.
+import { CIDADE_SUA } from '../nucleo/dados/cidade.js';
+import { ITENS, PECAS } from '../nucleo/dados/itens.js';
+import { MAQUINAS_POR_REGIAO } from '../nucleo/dados/pontinhos.js';
+import { FIO_MAX } from '../nucleo/dados/pecas/circuito.js';
+import { BICHOS } from '../nucleo/dados/bichos.js';
+import { contar, temTudo } from '../nucleo/bolsa.js';
+import { bausPerto, obraLivre, oficinaDe, oficinasPerto, tudoDe } from '../nucleo/comandos.js';
+import { ALCANCE_OBRA } from '../nucleo/dados/regras.js';
+import { distPeca, medidas } from '../nucleo/terreno.js';
+import { ANDAR, ANDARES, camadaDe, naAltura, noAlto, temChao, zDoTelhado } from '../nucleo/andares.js';
+import { beirasDe, aCobrir, celasDo, chaveBeira, custoDe, telhadoDe } from '../nucleo/casa.js';
+import * as som from './som.js';
+import { MONTADA, DIRS, LIGA } from './cena/cercas.js';
+import { ladoSozinho, proximoLado, temLado } from './lados.js';
+import { app, estado } from './estado.js';
+
+const UMA = { bancada: 'uma bancada', fornalha: 'uma fornalha', bigorna: 'uma bigorna' };
+// { tipo: { texto, quais } } do que não dá para fazer agora, e por quê: a oficina que a pessoa nunca fez ou o material
+export function oQueFalta(tipos) {
+  const { eu, terreno, tempo } = estado.partida;
+  const quem = { ...eu, x: estado.corpo.x, z: estado.corpo.z };
+  const tudo = tudoDe(eu, bausPerto(terreno, quem));
+  let perto = null;
+  const falta = {};
+  for (const t of tipos) {
+    const d = PECAS[t];
+    const q = oficinaDe(d);
+    if (!obraLivre(eu, d)) {
+      perto ??= oficinasPerto(terreno, quem, Object.keys(UMA), tempo);
+      if (perto[q] !== 'perto') {
+        falta[t] = { texto: perto[q] ? `${PECAS[q].nome.toLowerCase()} apagada` : `falta ${UMA[q]}`, quais: [] };
+        continue;
+      }
+    }
+    const quais = Object.entries(d.receita).filter(([i, n]) => contar(tudo, i) < n).map(([i]) => i);
+    if (quais.length) falta[t] = { texto: `falta ${quais.map((i) => (ITENS[i]?.nome ?? i).toLowerCase()).join(' e ').replace(/ e (?=.* e )/g, ', ')}`, quais };
+  }
+  return falta;
+}
+// o que o núcleo responde quando a peça não cabe: [na faixa da obra, ao confirmar]
+const EMPECILHOS = {
+  agua: ['tem água aqui', 'Tem água aqui. Ponha chão antes: está na aba Construção do livro.'],
+  peca: ['já tem algo aqui', 'Já tem uma construção aqui.'],
+  coberto: ['já está coberto', 'Aqui já tem telhado.'],
+  alto: ['a casa não sobe mais', 'A casa vai até o terceiro andar.'],
+  emCima: ['tem algo no andar de cima', 'A escada sai no andar de cima. Tire antes o móvel que está ali.'],
+  material: ['falta material', 'Falta material para cobrir o cômodo inteiro.'],
+  golemPerto: ['já há um golem por perto', 'Já há um golem guardando este lugar. O próximo só a 30 blocos dele.'],
+  golemAlto: ['só no chão', 'O golem é pesado demais: construa no chão, fora do andar de cima.'],
+  firme: ['só em chão firme', 'A descida só abre em terra firme: fora da água, do chão construído e do andar de cima.'],
+  ultimo: ['não há nada mais fundo', 'Este já é o nível mais fundo.'],
+  fioLongo: ['fio comprido demais', `Um caminho de fio vai até ${FIO_MAX} pedaços. Deixe um quadrado de folga e comece outro.`],
+  maquinas: ['máquinas demais nesta região', `Cabem ${MAQUINAS_POR_REGIAO} mineradores, fornalhas, costuradeiras e torres por região. Faça a próxima mais longe.`],
+  soTerreo: ['só no chão', 'O Carretel se finca no chão, fora das cavernas e do andar de cima.'],
+  umaCidade: ['já há uma cidade', 'Só cabe uma cidade por mundo. Dá para mudar o Carretel de lugar no modo construção.'],
+  cidadeLonge: ['longe da sua cidade', `O novo Carretel vai a até ${CIDADE_SUA.raio} blocos de onde o outro estava.`],
+  vilaPerto: ['vila perto demais', `Muito perto de uma vila. Afaste-se uns ${CIDADE_SUA.longeDeVila} blocos da cerca dela.`],
+  coisa: ['tem algo no caminho', 'Tire antes o que está no lugar da obra.'],
+};
+
+// no andar de cima o chão começa colado em quem está lá: o primeiro quadrado sem chão na direção do olhar, ou null
+function semChaoAdiante(tipo) {
+  const { corpo, partida } = estado;
+  if (!(PECAS[tipo].piso || PECAS[tipo].teto) || !noAlto(corpo.z)) return null;
+  for (let d = 0.5; d < 4.5; d += 0.5) {
+    const [x, z] = [Math.floor(corpo.x + Math.cos(corpo.a) * d), Math.floor(corpo.z + Math.sin(corpo.a) * d)];
+    if (!temChao(partida.terreno, x, z)) return { x: x + 0.5, z: z + 0.5 };
+  }
+  return null;
+}
+// no toque a peça nasce à frente de quem constrói; onde a barra de peças a esconderia, à direita
+function aoLado(d) {
+  const { corpo } = estado;
+  const { camera } = app.cena;
+  const em = (dx, dz) => ({ x: corpo.x + dx * (1.4 + d.w / 2), z: corpo.z + dz * (1.4 + d.h / 2) });
+  const frente = em(Math.cos(corpo.a), Math.sin(corpo.a));
+  return app.cena.naTela(frente.x, frente.z + d.h / 2).y < innerHeight - 125 ? frente : em(camera.R.x, camera.R.z);
+}
+export function construir(o) {
+  const { controles, painel } = app;
+  if (o === null) {
+    estado.obra = null;
+    return;
+  }
+  if (o === 'girar') {
+    const o = estado.obra;
+    if (!o) return;
+    // cerca, portão e muro viram um quarto de volta; o resto espelha
+    // na beirada, virar escolhe a outra linha do quadrado e a prende
+    o.virou = true;
+    if (PECAS[o.tipo].beira) o.trava = 1 - ((o.g ?? 0) & 1);
+    else if (temLado(o.tipo)) o.g = proximoLado(estado.partida.terreno, o);
+    else if (MONTADA.has(o.tipo)) o.g = ((o.g ?? 0) + 1) & 3;
+    else o.v = !o.v;
+    return;
+  }
+  if (o === 'por') {
+    if (!estado.obra) return;
+    mirarObra();
+    if (!estado.obra.cabe) {
+      som.tocar('nega');
+      painel.aviso(estado.obra.motivo ?? EMPECILHOS[estado.obra.empecilho]?.[1] ?? 'Não cabe aqui.');
+      return;
+    }
+    const { tipo, x, z, v, g, move, tira, desce } = estado.obra;
+    if (tira) {
+      const de = naAltura(estado.corpo, tira.z);
+      if (distPeca(tira, de.x, de.z) > 1.7) return painel.aviso('Chegue mais perto da casa para tirar o telhado.');
+      estado.partida.mandar({ t: 'desmontar', id: tira.id });
+      estado.obra = null;
+      return;
+    }
+    if (move) {
+      if (x !== move.x || z !== move.z || v !== !!move.v || g !== move.g) estado.partida.mandar({ t: 'mover', id: move.id, x, z, v, g });
+      estado.obra = null;
+      return;
+    }
+    estado.partida.mandar({ t: 'construir', p: tipo, x, z: desce ? z - ANDAR : z, v, g });
+    const { eu, terreno } = estado.partida;
+    const material = tudoDe(eu, bausPerto(terreno, eu));
+    const tem = (i, n) => contar(material, i) >= n * (estado.partida.visita ? 2 : 1);
+    // a escolhida continua na mão enquanto houver material
+    if (!Object.entries(PECAS[tipo].receita).every(([i, n]) => tem(i, n))) {
+      estado.obra = null;
+      const falta = oQueFalta([tipo])[tipo];
+      if (falta) painel.aviso(`${PECAS[tipo].nome}: ${falta.texto} para outra.`, '', 'acabou');
+      return;
+    }
+    estado.obra.repetiu = true;
+    // a próxima se liga nesta, e no toque já aparece no bloco seguinte da fila
+    estado.obra.g = undefined;
+    if (temLado(tipo)) estado.obra.virou = false;
+    if (PECAS[tipo].beira) {
+      if (estado.obra.mira && controles.toque) estado.obra.mira = continua(x, z, g);
+      return;
+    }
+    const { w, h } = medidas({ tipo, g });
+    if (estado.obra.mira && controles.toque) estado.obra.mira = w > 1 || h > 1 ? { x: x + w * 1.5, z: z + h / 2 } : PECAS[tipo].piso || PECAS[tipo].fio || PECAS[tipo].teto ? adiante(x, z) : seguinte(x, z, g);
+    return;
+  }
+  const d = PECAS[o];
+  estado.obra = {
+    ajuste: [0, 0], // o quanto o direcional afastou a peça, na tela
+    tipo: o,
+    falta: oQueFalta([o])[o] ?? null,
+    v: false,
+    mira: controles.toque
+      ? semChaoAdiante(o) ?? aoLado(d)
+      : null,
+  };
+  mirarObra();
+  if (controles.toque && !estado.reforma) painel.aviso('Toque onde quer construir e confirme.');
+}
+// o centro do bloco que continua a fila: do lado oposto à vizinha, ou para onde a peça aponta
+function seguinte(x, z, g) {
+  const { terreno } = estado.partida;
+  const ha = ([dx, dz]) => LIGA.has(terreno.celas.get(`${x + dx},${z + dz}`)?.tipo);
+  const k = DIRS.findIndex(ha);
+  const [dx, dz] = DIRS[k >= 0 ? (k + 2) & 3 : (g ?? 0)];
+  return { x: x + dx + 0.5, z: z + dz + 0.5 };
+}
+// a parede segue na mesma linha, para o lado em que ainda não há parede
+function continua(x, z, g) {
+  const { terreno } = estado.partida;
+  const [dx, dz] = g ? [0, 1] : [1, 0];
+  const s = terreno.beiras.has(chaveBeira(x + dx, z + dz, g)) ? -1 : 1;
+  z = naAltura({ x, z }, estado.corpo.z).z; // a que ficou em cima de outra: a mira é na altura de quem constrói
+  // um tico para dentro do quadrado, para a mira cair nesta linha
+  return { x: x + dx * s + (g ? 0.05 : 0.5), z: z + dz * s + (g ? 0.5 : 0.05) };
+}
+// a beirada mais perto do ponto: [x, z, g]. `trava`: só as linhas que correm nessa direção
+function beirada(m, trava) {
+  const [x, z] = [Math.floor(m.x), Math.floor(m.z)];
+  const longe = ([a, b, g]) => (g ? Math.abs(m.x - a) : Math.abs(m.z - b));
+  return beirasDe(x, z).filter(([, , g]) => trava === undefined || g === trava).sort((a, b) => longe(a) - longe(b))[0];
+}
+// o telhado: o que vai cobrir, quanto custa, ou qual tirar. `desce`: ele fica no andar de baixo e vira o chão deste
+function mirarTelhado() {
+  const o = estado.obra;
+  const { terreno, eu, tempo } = estado.partida;
+  const z = zDoTelhado(terreno, o.x, o.z);
+  o.desce = z !== o.z;
+  o.empecilho = terreno.empecilho(o.tipo, o.x, z, tempo);
+  const teto = o.repetiu ? null : terreno.tetos.get(`${o.x},${z}`); // quem está cobrindo em série não tira o que acabou de pôr
+  const celas = teto ? celasDo(teto) : aCobrir(terreno, o.x, z);
+  o.tira = teto ?? null;
+  o.cobre = o.desce ? celas.map(([a, b]) => [a, b + ANDAR]) : celas; // não `celas`: isso é do telhado já posto (`medidas`)
+  o.custo = teto ? null : custoDe({ tipo: o.tipo, ...telhadoDe(celas) });
+  if (teto) o.empecilho = null;
+  else if (!o.empecilho && !temTudo(tudoDe(eu, bausPerto(terreno, eu)), o.custo)) o.empecilho = 'material';
+  const de = naAltura(estado.corpo, z);
+  o.cabe = !o.empecilho && distPeca(teto ?? telhadoDe(celas), de.x, de.z) <= ALCANCE_OBRA;
+  o.motivo = null;
+  o.porque = EMPECILHOS[o.empecilho]?.[0] ?? 'longe demais';
+}
+// parede igual já nesta linha: a nova vai em cima dela, até um andar acima de quem constrói. Debaixo de telhado não se vê lá em cima
+function empilhar() {
+  const o = estado.obra;
+  const { terreno } = estado.partida;
+  const { corpo } = estado;
+  if (o.move || camadaDe(o.z) === 'caverna' || camadaDe(o.z) >= ANDARES || terreno.coberto(corpo.x, corpo.z)) return;
+  if (terreno.beiras.get(chaveBeira(o.x, o.z, o.g))?.tipo === o.tipo) o.z += ANDAR;
+}
+// o chão segue para longe de quem constrói, para a ponte crescer sozinha
+function adiante(x, z) {
+  const [dx, dz] = [x + 0.5 - estado.corpo.x, z + 0.5 - estado.corpo.z];
+  const deLado = Math.abs(dx) > Math.abs(dz);
+  return { x: x + 0.5 + (deLado ? Math.sign(dx) : 0), z: z + 0.5 + (deLado ? 0 : Math.sign(dz)) };
+}
+// a escada nasce subindo para longe de quem a põe, com o pé do lado da pessoa; onde não couber assim, tenta as outras direções
+const SOBE = [[0, -1], [-1, 0], [0, 1], [1, 0]];
+function apontarEscada(dx, dz) {
+  const o = estado.obra;
+  if (!PECAS[o.tipo].sobe || o.virou || o.move) return;
+  const { terreno, tempo } = estado.partida;
+  const rumos = [0, 1, 2, 3].sort((a, b) => SOBE[b][0] * dx + SOBE[b][1] * dz - (SOBE[a][0] * dx + SOBE[a][1] * dz));
+  const cabe = (g) => {
+    const d = medidas({ tipo: o.tipo, g });
+    return !terreno.empecilho(o.tipo, Math.round(estado.corpo.x + dx - d.w / 2), Math.round(estado.corpo.z + dz - d.h / 2), tempo, g);
+  };
+  o.g = rumos.find(cabe) ?? rumos[0];
+}
+// a tocha procura a parede e o nó procura o fio, até a pessoa girar; a tocha que muda de lugar procura de novo
+function virarSozinha(mira) {
+  const o = estado.obra;
+  if (!temLado(o.tipo) || o.virou || (o.move && (PECAS[o.tipo].logica || (o.x === o.move.x && o.z === o.move.z)))) return;
+  o.g = ladoSozinho(estado.partida.terreno, o, mira, estado.corpo);
+}
+export function mirarObra() {
+  mirar();
+  const o = estado.obra;
+  if (!o.falta || o.tira) return;
+  o.cabe = false;
+  o.porque = o.falta.texto;
+  o.motivo = `${PECAS[o.tipo].nome}: ${o.falta.texto}.`;
+}
+function mirar() {
+  const { cena, controles } = app;
+  const d = medidas(estado.obra);
+  const { folga = [0, 0], fixa } = estado.obra;
+  let m;
+  if (controles.modo === 'toque') m = estado.obra.mira ?? estado.corpo;
+  else if (controles.peloMouse) {
+    m = cena.noChao(controles.mouse.x, controles.mouse.y);
+    m = { x: m.x + folga[0], z: m.z + folga[1] };
+  }
+  else {
+    // no controle e só no teclado, a peça vai na frente da pessoa e o direcional ajusta
+    const [ax, ay] = estado.obra.ajuste;
+    const t = cena.angulo;
+    // a que já estava de pé sai de onde está
+    const de = fixa ?? semChaoAdiante(estado.obra.tipo) ?? {
+      x: estado.corpo.x + Math.cos(estado.corpo.a) * (1 + d.w / 2),
+      z: estado.corpo.z + Math.sin(estado.corpo.a) * (1 + d.h / 2),
+    };
+    m = { x: de.x + ax * Math.cos(t) + ay * Math.sin(t), z: de.z - ax * Math.sin(t) + ay * Math.cos(t) };
+  }
+  let dx = m.x - estado.corpo.x;
+  let dz = m.z - estado.corpo.z;
+  const q = Math.hypot(dx, dz);
+  const alcance = estado.reforma ? ALCANCE_OBRA : 5;
+  const max = alcance - 1 + Math.max(d.w, d.h) / 2;
+  if (q > max) {
+    dx *= max / q;
+    dz *= max / q;
+  }
+  apontarEscada(dx, dz);
+  Object.assign(d, medidas(estado.obra));
+  estado.obra.x = Math.round(estado.corpo.x + dx - d.w / 2);
+  estado.obra.z = Math.round(estado.corpo.z + dz - d.h / 2);
+  if (PECAS[estado.obra.tipo].beira) {
+    const [x, z, g] = beirada({ x: estado.corpo.x + dx, z: estado.corpo.z + dz }, estado.obra.trava);
+    Object.assign(estado.obra, { x, z, g });
+    empilhar();
+    Object.assign(d, medidas(estado.obra));
+  }
+  virarSozinha({ x: estado.corpo.x + dx, z: estado.corpo.z + dz });
+  const dentro = (j) =>
+    j.x > estado.obra.x - 0.25 && j.x < estado.obra.x + d.w + 0.25 && j.z > estado.obra.z - 0.25 && j.z < estado.obra.z + d.h + 0.25;
+  const bicho = !PECAS[estado.obra.tipo].passa && estado.partida.bichos.some((b) => !b.sumido && !BICHOS[b.tipo]?.voa && dentro(b));
+  const emCima = (j) => j.on && !j.morto && j.id !== estado.partida.eu.id && dentro(j);
+  const gente = !PECAS[estado.obra.tipo].passa && ((!PECAS[estado.obra.tipo].beira && dentro(estado.corpo)) || estado.partida.jogadores.some(emCima));
+  estado.obra.motivo = bicho ? 'Tem um bicho no lugar da obra.' : gente ? 'Tem gente no lugar da obra.' : null;
+  const { tipo, x, z, g, move } = estado.obra;
+  if (PECAS[tipo].teto) return mirarTelhado();
+  estado.obra.empecilho = estado.partida.terreno.empecilho(tipo, x, z, estado.partida.tempo, g, move);
+  const de = naAltura(estado.corpo, z);
+  estado.obra.cabe = !bicho && !gente && distPeca(estado.obra, de.x, de.z) <= alcance && !estado.obra.empecilho;
+  estado.obra.porque = bicho || gente ? 'tem alguém aqui' : (EMPECILHOS[estado.obra.empecilho]?.[0] ?? 'não cabe aqui');
+}

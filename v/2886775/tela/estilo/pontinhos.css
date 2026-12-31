@@ -1,0 +1,98 @@
+/* Os Pontinhos: a faixa da ordem e a janela do cestinho. */
+.ordem {
+  position: absolute;
+  left: 50%;
+  top: max(8.6rem, calc(env(safe-area-inset-top) + 7rem));
+  translate: -50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  max-width: 94vw;
+  padding: 0.6rem 0.8rem 0.6rem 1.2rem;
+  color: var(--texto);
+  background: var(--papel);
+  border: 0.3rem solid var(--k);
+  border-radius: 1.6rem;
+  box-shadow: 0 0.5rem 0 #0005;
+  pointer-events: none;
+}
+.ordem[hidden] {
+  display: none;
+}
+.ordem img {
+  width: 5.4rem;
+  height: 5.4rem;
+}
+.ordem div {
+  display: grid;
+}
+.ordem b {
+  font: 2.4rem / 1 Londrina;
+}
+.ordem span,
+.ordem small {
+  font: max(1.9rem, 13px) / 1.15 Patrick, sans-serif;
+}
+.ordem small {
+  opacity: 0.75;
+}
+.ordem .acao {
+  position: static;
+  width: max(5rem, 44px);
+  height: max(5rem, 44px);
+  pointer-events: auto;
+}
+.cesto .janela {
+  width: 84rem;
+}
+.moradores {
+  display: grid;
+  gap: 0.8rem;
+}
+.morador {
+  display: grid;
+  grid-template-columns: 6.4rem 1fr auto;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0.6rem 1rem;
+  background: var(--bolso);
+  border-radius: 1.2rem;
+}
+.morador.desfeito {
+  opacity: 0.85;
+}
+.morador .retrato {
+  width: 6.4rem;
+  height: 6.4rem;
+}
+.morador p {
+  margin: 0;
+}
+.morador .linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+.morador form.linha {
+  grid-column: 2 / -1;
+}
+.pote {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+}
+@media (max-aspect-ratio: 1) {
+  .cesto .janela {
+    width: min(84rem, 96vw);
+  }
+  .morador {
+    grid-template-columns: 6.4rem 1fr;
+  }
+  .morador > .linha {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
