@@ -51,7 +51,7 @@ export const maisPerto = (v, lista, ate) => {
 export const donoPresente = (m, v) => !v.dono || !!m.jogadores[v.dono]?.on;
 // os que estão no mundo agora: o aliado de quem saiu espera fora dele
 export const viajantesNoMundo = (m) => (m.viajantes?.size ? [...m.viajantes.values()].filter((v) => donoPresente(m, v)) : []);
-export const aliadoDe = (m, id) => [...m.viajantes.values()].find((v) => v.dono === id) ?? null;
+export const aliadosDe = (m, id) => [...m.viajantes.values()].filter((v) => v.dono === id);
 
 // o que ele tem para trocar: quem tem trocas só do tipo dele traz `PROPRIAS` dessas, e o resto das comuns
 export function ofertas(m, tipo) {
@@ -140,9 +140,12 @@ export function hostilizar(v, quem) {
   if (quem) v.alvo = quem.id;
   brigou(v, quem);
 }
-// no meio de uma luta o golpe de gente passa pelo aliado e pelo morador da cidade de quem joga, que anda colado; em paz, quem bate nele quis bater
+// o golpe de gente nunca pega no aliado. No amigo solto e no morador da cidade de quem joga, só não pega no meio de uma luta: em paz, quem bate
+// neles quis bater
 export const protegido = (m, v) =>
-  (!!v.dono || !!v.mora) &&
+  !!v.dono ||
+  ((!!v.mora || (v.amigos.length > 0 && !v.hostil)) && emLuta(m, v));
+const emLuta = (m, v) =>
   ([...m.bichos.values()].some((b) => !b.sumido && !b.morreu && !manso(b) && longe(b, v) < (b.virou || b.bravo > 0 ? 9 : 3)) ||
     viajantesNoMundo(m).some((o) => o.hostil && longe(o, v) < 10));
 // quem foi mexido demais parte para cima ou corre
@@ -388,6 +391,7 @@ export function fogoPerto(m, v, ate) {
   }
   return maisPerto(v, fogos, ate);
 }
+const FILEIRA = 0.8;
 function companheiro(m, v) {
   const dono = m.jogadores[v.dono];
   if (m.tempo >= v.ate) return soltar(m, v, true);
@@ -399,6 +403,9 @@ function companheiro(m, v) {
   }
   const d = longe(v, dono);
   if (d > 18) return chamarParaPerto(m, v, dono);
+  const turma = aliadosDe(m, v.dono);
+  // de dois em dois, cada fileira para um pouco mais atrás
+  const para = Math.floor(turma.indexOf(v) / 2) * FILEIRA;
   // de noite, com o dono na luz, não sai dela
   const luz = (ehNoite(m.tempo) || naCaverna(dono.z)) && m.terreno.luzForte(dono.x, dono.z, m.tempo);
   const antes = { x: v.x, z: v.z };
@@ -406,10 +413,22 @@ function companheiro(m, v) {
   if (alvo) brigar(m, v, alvo, V.vel.segue);
   else {
     v.vida = Math.min(V.vida[v.humor], v.vida + V.cura * PASSO);
-    if (d > 2.6 || (luz && !m.terreno.luzForte(v.x, v.z, m.tempo))) ir(m, v, dono.x, dono.z, d > 7 ? V.vel.corre : V.vel.segue);
+    if (d > 2.6 + para || (luz && !m.terreno.luzForte(v.x, v.z, m.tempo))) ir(m, v, dono.x, dono.z, d > 7 ? V.vel.corre : V.vel.segue);
     else if (d < 2) olhar(v, dono);
   }
+  darLugar(m, v, turma);
   if (luz && m.terreno.luzForte(antes.x, antes.z, m.tempo) && !m.terreno.luzForte(v.x, v.z, m.tempo)) Object.assign(v, antes);
+}
+// os aliados não se montam: cada um se afasta do outro, um pouco de lado para não ficarem em fila indo e vindo
+function darLugar(m, v, turma) {
+  const { a } = v;
+  for (const o of turma) {
+    const falta = o === v ? 0 : GENTE.corpo * 2 - longe(v, o);
+    if (falta <= 0) continue;
+    const sai = longe(v, o) > 0.01 ? rumo(o, v) + 0.5 : turma.indexOf(v) * 1.25;
+    andar(m, v, sai, Math.min(falta / PASSO, 2));
+  }
+  v.a = a;
 }
 // ficou para trás (ou o dono renasceu longe): aparece atrás dele
 function chamarParaPerto(m, v, dono) {
@@ -417,6 +436,7 @@ function chamarParaPerto(m, v, dono) {
     const a = dono.a + Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8);
     const x = dono.x + Math.cos(a) * 2.5;
     const z = dono.z + Math.sin(a) * 2.5;
+    if (aliadosDe(m, v.dono).some((o) => o !== v && longe(o, { x, z }) < GENTE.corpo * 2)) continue;
     if (!m.terreno.solido(x, z, V.raio, m.tempo)) return Object.assign(v, { x, z, golpe: null });
   }
   Object.assign(v, { x: dono.x, z: dono.z, golpe: null });

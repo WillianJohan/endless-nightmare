@@ -103,7 +103,7 @@ const RECUSAS = {
   festaSemComida: 'Falta comida para uma festa: são duas por morador, nas casas que cuidam de comida.',
   quadroSemCidade: 'Este quadro só serve dentro da sua cidade: finque um Carretel-mestre por perto.',
   missoesDemais: 'Já há missões demais em andamento. Termine ou largue uma.',
-  jaTemAliado: 'Você já tem alguém com você. Dispense antes de escoltar outra pessoa.',
+  jaTemAliado: 'Sua turma está cheia. Dispense alguém antes de escoltar outra pessoa.',
   soMalvisto: 'Só falam disso com gente de fama ruim.',
   faltaTrazer: 'Falta trazer o que se pede.',
   faltaFazer: 'Ainda falta cumprir esta missão.',

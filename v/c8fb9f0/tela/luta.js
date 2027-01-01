@@ -37,24 +37,24 @@ export function trocarAlvo(lado) {
   if (outro) estado.travado = outro.id;
 }
 
-// o ângulo, no mundo, para onde vão o golpe e a magia
-export function mira() {
+// o ângulo, no mundo, para onde vão o golpe e a magia: o inimigo mais perto, de qualquer lado e em qualquer aparelho. `longe` é até onde
+// ele conta; sem dizer, o alcance da arma. Quem está atrás de parede só vale se não houver outro à vista
+const PERTO = 3.5;
+export function mira(longe = ITENS[estado.partida.eu.mao?.i]?.mao?.longe ?? PERTO) {
   const { cena, controles } = app;
-  const { corpo } = estado;
-  const alvo = travado();
+  const { corpo, partida } = estado;
+  const travou = travado();
+  if (travou) return para(travou);
+  const perto = vivos().filter((b) => dist(b) < longe).sort((m, n) => dist(m) - dist(n));
+  const alvo = perto.find((b) => partida.terreno.ve(corpo, b, partida.tempo)) ?? perto[0];
   if (alvo) return para(alvo);
+  // ninguém por perto: o lado do ponteiro, da alavanca ou para onde se olha
   if (controles.peloMouse) {
     const c = cena.noChao(controles.mouse.x, controles.mouse.y);
     return Math.atan2(c.z - corpo.z, c.x - corpo.x);
   }
-  // sem mira travada, o inimigo mais perto para o lado em que se anda ou olha
   const tela = controles.ler().mira;
-  const a = tela === null ? corpo.a : tela - cena.angulo;
-  const longe = ITENS[estado.partida.eu.mao?.i]?.mao?.longe ?? 3.5;
-  const perto = vivos()
-    .filter((b) => dist(b) < longe && (controles.modo === 'toque' || Math.abs(volta(para(b) - a)) < (controles.modo === 'teclado' ? 1.6 : 1.2)))
-    .sort((m, n) => dist(m) - dist(n))[0];
-  return perto ? para(perto) : a;
+  return tela === null ? corpo.a : tela - cena.angulo;
 }
 function virar(a) {
   estado.corpo.a = a;
@@ -196,7 +196,7 @@ export function magia() {
     return;
   }
   if (m === 'remendo' && eu.cura) return som.tocar('nega');
-  estado.partida.mandar({ t: 'magia', a: virar(mira()), m });
+  estado.partida.mandar({ t: 'magia', a: virar(mira(MAGIAS[m].longe)), m });
 }
 
 // uma vez por quadro, com o jogo andando

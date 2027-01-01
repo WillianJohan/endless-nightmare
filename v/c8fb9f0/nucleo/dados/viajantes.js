@@ -11,6 +11,7 @@ export { FALAS_DE_AMIGO };
 const porTipo = (fn) => Object.fromEntries(Object.entries(TIPOS).map(([t, d]) => [t, fn(d, t)]));
 export const HUMORES = Object.keys(TIPOS);
 export const VIAJANTE = {
+  aliados: 5, // quantos andam com cada pessoa
   raio: 0.3,
   // o primeiro encontro não vem antes de `nada`; depois, um a cada `cada` por grupo (gente a menos de `grupo` uma da outra)
   nada: 90,
@@ -111,7 +112,7 @@ export const AMIZADE = {
   fica: [180, 360], // quanto passa por perto antes de ir cuidar da vida
   volta: [240, 600], // e quanto demora para reaparecer
   tratar: 600, // o que caiu some por mais tempo
-  perto: 2, // no máximo tantos amigos soltos reaparecem por grupo
+  perto: 5, // no máximo tantos amigos soltos reaparecem por grupo
   // solto: o que faz, com que peso, e por quanto tempo no máximo
   faz: { passear: [4, 12], catar: [3, 20], cacar: [2, 15], descansar: [2, 14] },
   anda: 14, // até onde se afasta do lugar que escolheu

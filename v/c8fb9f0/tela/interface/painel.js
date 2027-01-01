@@ -702,8 +702,8 @@ export class Painel {
       const faixa = j.faixa ?? faixaDe(j).id;
       return faixa === 'desconhecido' ? j : { ...j, nome: `${j.nome} · ${nomeDaFaixa(faixa)}` };
     });
-    // o meu aliado e os meus amigos levam nome e vida, como quem está na sala: sem isso, o bandido amigo parece um bandido qualquer
-    for (const a of v.viajantes) if (amigoDe(a, v.eu.id) && !a.mora) outros.push({ ...a, nome: a.dono === v.eu.id ? 'Aliado' : a.briga === v.eu.id ? 'Furioso' : 'Amigo' });
+    // os meus aliados, pelo nome, e os meus amigos levam nome e vida, como quem está na sala: sem isso, o bandido amigo parece um bandido qualquer
+    for (const a of v.viajantes) if (amigoDe(a, v.eu.id) && !a.mora) outros.push({ ...a, nome: a.dono === v.eu.id ? a.nome : a.briga === v.eu.id ? 'Furioso' : 'Amigo' });
     // quem mora na cidade, ou pede para morar, tem nome
     for (const a of v.viajantes) {
       const g = a.mora && (a.dono === v.eu.id || a.caido || Math.hypot(a.x - v.eu.x, a.z - v.eu.z) < 10) && pessoaDaCidade(v, a.id);

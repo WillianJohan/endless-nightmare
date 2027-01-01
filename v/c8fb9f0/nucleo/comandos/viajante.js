@@ -9,7 +9,7 @@ import { agradarMorador } from '../cidade/gente.js';
 import { anotarFeito, daComFama, temExtra } from '../fama.js';
 import { cobrar, podePagar, receber } from '../nivel.js';
 import { armarCilada, assalta, blefar, contaDe, encarar, pagar } from '../intencao.js';
-import { aliadoDe, soltar, viajantePublico } from '../viajantes.js';
+import { aliadosDe, soltar, viajantePublico } from '../viajantes.js';
 import { blefarComOChefe, brigar as brigarComOBando, pagarAoChefe } from '../cidade/ataque.js';
 import { recusarComida } from '../vampiro.js';
 import { suspeitosDe } from '../vilas/denuncia.js';
@@ -140,7 +140,7 @@ export const VIAJANTE_COMANDOS = {
   },
   chamar(m, j, c) {
     const v = achar(m, j, c);
-    if (!deBem(v, j) || v.dono || v.indo || aliadoDe(m, j.id)) return false;
+    if (!deBem(v, j) || v.dono || v.indo || aliadosDe(m, j.id).length >= VIAJANTE.aliados) return false;
     // vai junto até o fim do dia seguinte
     Object.assign(v, { dono: j.id, ate: (Math.floor(m.tempo / DIA.total) + 2) * DIA.total, golpe: null, faz: null });
     m.evento('aliou', v.x, v.z, { v: v.id, j: j.id, humor: v.humor, n: 0 });
