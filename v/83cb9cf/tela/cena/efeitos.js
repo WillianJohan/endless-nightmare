@@ -63,9 +63,14 @@ void main(){
     c = vec4(uCor, 1.0-uP);
   } else if(uModo==6){
     // até onde a construção age: a área pintada e a costura na beira. uArco é o raio em blocos: o ponto tem sempre o mesmo tamanho
-    float beira = step(1.0-0.16/uArco, r);
-    float ponto = step(0.42, fract(ang*floor(uArco*6.2832/0.9)/6.2832));
-    c = vec4(uCor, max(beira*ponto*0.95, 0.17));
+    // e, com a câmera longe, a linha nunca fica mais fina que uns pixels. O fio escuro em volta a separa de qualquer chão
+    float px = fwidth(r);
+    float larga = max(0.16/uArco, 3.0*px);
+    float fio = max(0.05/uArco, 1.3*px);
+    float ponto = step(0.4, fract(ang*floor(uArco*6.2832/max(0.9, 14.0*px*uArco))/6.2832));
+    float linha = step(1.0-larga-fio, r)*step(r, 1.0-fio)*ponto;
+    float escuro = step(1.0-larga-fio*2.0, r)*ponto*(1.0-linha);
+    c = vec4(mix(mix(uCor, vec3(1.0,0.98,0.9), linha*0.35), vec3(0.08,0.05,0.11), escuro), max(max(linha, escuro*0.75), 0.22));
   } else {
     // anel pontilhado que gira em volta do que se vai usar
     float aro = step(abs(r-0.9),0.06)*step(0.38, abs(fract((ang+uT*0.9)*8.0/6.2832)-0.5)*-1.0+0.62);

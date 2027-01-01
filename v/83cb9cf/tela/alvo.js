@@ -191,7 +191,8 @@ export function acharAlvo() {
     }
     if (!escuta(v, eu.id)) continue;
     const d = Math.hypot(v.x - corpo.x, v.z - corpo.z);
-    const nome = v.mora && pessoaDaCidade(estado.partida, v.id)?.nome;
+    // com a turma em volta, só o nome diz qual deles é
+    const nome = v.mora ? pessoaDaCidade(estado.partida, v.id)?.nome : v.dono && v.nome;
     if (d < VIAJANTE.conversa - 0.4)
       // o aliado anda sempre ao lado: só é o alvo quando não há mais nada ali
       olha(v.x, v.z, d, {

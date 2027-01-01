@@ -10,6 +10,9 @@ import { MURO } from './casas.js';
 // os chunks de cada anel, dos mais perto para os mais longe
 const VOLTAS = [0, 1, 2].map((n) =>
   Array.from({ length: (2 * n + 1) ** 2 }, (_, k) => [(k % (2 * n + 1)) - n, Math.floor(k / (2 * n + 1)) - n]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)));
+const ESPERA = 4; // segundos que a câmera espera, no máximo, o chão de longe
+export const PERTO = CHUNK - 3; // até onde os 9 chunks garantem chão, em blocos
+const FATIA_LONGE = 5; // com a câmera querendo se afastar, o chão se monta mais depressa
 const FATIA = 1.5; // milissegundos por quadro para o chão que ainda não aparece
 const ALTAS = new Set(['arvore', 'pinheiro', 'salgueiro']);
 
@@ -29,6 +32,8 @@ export class Mundo {
     this.material = material;
     this.chunks = new Map();
     this.anel = 1; // quantos chunks para cada lado
+    this.esperou = 0;
+    this.aberto = true; // o anel de agora já esteve inteiro
     this.fazendo = null; // o chão que está sendo montado aos poucos: { k, obra }
     this.plantas = new Map(); // por célula de 3 blocos, para o mato abrir
     this.decor = 1;
@@ -55,10 +60,11 @@ export class Mundo {
   // mantém os 9 chunks em volta de (x, z), ou 25 com a câmera afastada (`alcance`: até onde ela enxerga, em blocos); malha nova custa caro, então uma por quadro (menos quando `tudo`)
   // `pisos`: os quadrados de telhado que são o piso do andar de cima (andares.js)
   atualizar(terreno, x, z, origem, tudo, pisos, alcance = 0) {
-    if (alcance > CHUNK - 4) this.anel = 2;
-    else if (alcance < CHUNK - 8) this.anel = 1;
+    if (alcance > PERTO && this.anel === 1) Object.assign(this, { anel: 2, aberto: false, esperou: 0 });
+    else if (alcance < PERTO - 4) Object.assign(this, { anel: 1, aberto: true });
     const px = Math.floor(x / CHUNK);
     const pz = Math.floor(z / CHUNK);
+    this.meio = [px, pz];
     let feitos = 0;
     for (const [dx, dz] of VOLTAS[this.anel]) {
       const cx = px + dx;
@@ -74,7 +80,7 @@ export class Mundo {
           // o que ainda está longe se monta um pouquinho por quadro
           if (feitos++) continue;
           if (this.fazendo?.k !== k) this.fazendo = { k, obra: fazerChao(terreno, cx, cz, this.material) };
-          const fim = performance.now() + FATIA;
+          const fim = performance.now() + (this.aberto ? FATIA : FATIA_LONGE);
           while (!malha && performance.now() < fim) malha = this.fazendo.obra.next().value;
           if (!malha) continue;
           this.fazendo = null;
@@ -107,6 +113,18 @@ export class Mundo {
     for (const [k, c] of this.chunks) if (
       Math.max(Math.abs(c.cx - px), Math.abs(c.cz - pz)) > this.anel || !terreno.chunks.has(k)
     ) this.#descartar(k);
+  }
+
+  // o chão até onde a câmera quer enxergar está pronto? Uma vez inteiro, vale até ela voltar para perto
+  montou(terreno, dt) {
+    if (this.aberto) return true;
+    this.esperou += dt;
+    this.aberto = this.esperou > ESPERA || (terreno.chunks.size >= VOLTAS[2].length && [...terreno.chunks.keys()].every((k) => this.chunks.has(k) || this.#foraDoAnel(k)));
+    return this.aberto;
+  }
+  #foraDoAnel(k) {
+    const [x, z] = k.split(',').map(Number);
+    return Math.max(Math.abs(x - this.meio[0]), Math.abs(z - this.meio[1])) > this.anel;
   }
 
   #montar(t, k, c, pisos) {

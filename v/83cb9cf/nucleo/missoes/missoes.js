@@ -6,6 +6,8 @@
 import { PEDIDO, QUADRO as Q, TRATO } from '../dados/missoes.js';
 import { DIA, diaDe } from '../dados/regras.js';
 import { RELACAO } from '../dados/faccoes.js';
+import { VIAJANTE } from '../dados/viajantes.js';
+import { aliadosDe } from '../viajantes.js';
 import { contar, novo, tirar } from '../bolsa.js';
 import { mexerConf } from '../cidade/humor.js';
 import { mexeu } from '../cidade/fundar.js';
@@ -34,7 +36,7 @@ export function impede(m, j, o) {
   if (o.fac === 'corta' && !(j.fama <= -25) && relacaoCom(m, 'corta') < TRATO.corta) return 'soMalvisto';
   const { ativas } = m.missoes;
   if (ativas.filter((a) => a.por === j.id).length >= Q.porPessoa || ativas.length >= Q.porSala) return 'missoesDemais';
-  if (o.tipo === 'escolta' && [...m.viajantes.values()].some((v) => v.dono === j.id)) return 'jaTemAliado';
+  if (o.tipo === 'escolta' && aliadosDe(m, j.id).length >= VIAJANTE.aliados) return 'jaTemAliado';
   return null;
 }
 export function pegar(m, j, q, o) {

@@ -15,6 +15,7 @@ export class Camera {
     this.anguloQuer = 0;
     this.zoom = 1;
     this.zoomQuer = 1;
+    this.freio = 0; // enquanto o chão de longe não está montado, o zoom não passa daqui para longe
     this.inclina = 0; // 0 de pé, 1 deitada
     this.inclinaQuer = 0;
     this.seno = Math.sin((GRAUS.dePe * Math.PI) / 180);
@@ -39,6 +40,14 @@ export class Camera {
   get alcance() {
     return Math.hypot(this.meiaL, this.meiaA / this.seno);
   }
+  // o mesmo, já no zoom que se pediu
+  get alcancePedido() {
+    return (this.alcance * this.zoom) / this.zoomQuer;
+  }
+  // `perto`: até onde a tela pode enxergar por enquanto, em blocos; 0 solta
+  segurar(perto) {
+    this.freio = perto ? (this.alcance * this.zoom) / perto : 0;
+  }
   tremer(f) {
     this.treme = Math.max(this.treme, f);
   }
@@ -51,7 +60,7 @@ export class Camera {
     this.t += dt;
     const k = 1 - Math.exp(-dt * 10);
     this.angulo += (this.anguloQuer - this.angulo) * k;
-    this.zoom += (this.zoomQuer - this.zoom) * k;
+    this.zoom += (Math.max(this.zoomQuer, this.freio) - this.zoom) * k;
     this.inclina += (this.inclinaQuer - this.inclina) * k;
     // chegou: para de vez, em vez de se aproximar para sempre
     if (Math.abs(this.anguloQuer - this.angulo) < 1e-4) this.angulo = this.anguloQuer;

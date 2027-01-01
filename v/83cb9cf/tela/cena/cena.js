@@ -18,7 +18,7 @@ import { Camera, LONGE_MAX } from './camera.js';
 import { Pos } from './pos.js';
 import { Pintor } from './pintor.js';
 import { materialChao, ruido } from './chao.js';
-import { Mundo } from './mundo.js';
+import { Mundo, PERTO } from './mundo.js';
 import { Folego } from './folego.js';
 import { Gente, skinDe } from './gente.js';
 import { Bichos } from './bichos.js';
@@ -386,7 +386,8 @@ export class Cena {
     const terreno = this.terreno;
     const recem = this.novo;
     this.andares.passo(terreno, quem, this.camera, recem ? 1 : dt, grade);
-    this.mundo.atualizar(terreno, a.x, a.z, this.origem, this.novo, this.andares.pisos, this.camera.alcance);
+    this.mundo.atualizar(terreno, a.x, a.z, this.origem, this.novo, this.andares.pisos, this.camera.alcancePedido);
+    this.camera.segurar(this.mundo.montou(terreno, dt) ? 0 : PERTO);
     this.mundo.mostrar(this.camera);
 
     let n = 0;

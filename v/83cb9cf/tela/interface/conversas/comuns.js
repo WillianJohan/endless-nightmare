@@ -3,7 +3,7 @@ import { el, imagem, nomeDe } from '../base.js';
 import { ITENS } from '../../../nucleo/dados/itens.js';
 import { TIPOS } from '../../../nucleo/dados/gente.js';
 import { VILAS } from '../../../nucleo/dados/vilas/indice.js';
-import { TROCAS } from '../../../nucleo/dados/viajantes.js';
+import { TROCAS, VIAJANTE } from '../../../nucleo/dados/viajantes.js';
 import { daComFama, faixaDe, temExtra } from '../../../nucleo/fama.js';
 import { contar } from '../../../nucleo/bolsa.js';
 import { registrarAcao } from '../acoesDaConversa.js';
@@ -125,9 +125,9 @@ registrarAcao({
   nome: 'junto',
   ordem: 50,
   quando: ({ o, amigo }) => !o.vila && (!o.mora || amigo),
-  desenhar({ o, p, manda, aliado, amigo, bravo, comAliado }) {
+  desenhar({ o, p, manda, aliado, amigo, bravo, turmaCheia }) {
     if (aliado) return el('button.fazer', { 'data-foco': 'dispensar', 'data-teste': 'dispensar', onclick: manda({ t: 'dispensar' }) }, 'Pode ir');
-    const porque = !amigo ? (TIPOS[o.humor].jeito === 'assalta' ? 'Só com amigo. Divida a comida, mais de uma vez.' : 'Só com amigo. Dê comida, troque ou converse.') : bravo ? 'Ele está bravo. Comida ajuda.' : o.indo ? 'Agora ele tem o que fazer.' : comAliado ? 'Você já tem um aliado.' : '';
+    const porque = !amigo ? (TIPOS[o.humor].jeito === 'assalta' ? 'Só com amigo. Divida a comida, mais de uma vez.' : 'Só com amigo. Dê comida, troque ou converse.') : bravo ? 'Ele está bravo. Comida ajuda.' : o.indo ? 'Agora ele tem o que fazer.' : turmaCheia ? `Você já tem ${VIAJANTE.aliados} aliados.` : '';
     return el(
       '.convite',
       {},

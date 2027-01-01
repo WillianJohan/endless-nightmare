@@ -7,7 +7,7 @@
 //     desenhar(c),      devolve um elemento, uma lista deles ou nada
 //     chave(c),         opcional: texto com o que ela mostra; quando muda, a janela se redesenha
 //   })
-// `c` = { o, eu, v, p, conversa, estado, manda, aliado, amigo, bravo, comAliado }: `o` é o retrato de quem fala (`o.mora` em quem é
+// `c` = { o, eu, v, p, conversa, estado, manda, aliado, amigo, bravo, turmaCheia }: `o` é o retrato de quem fala (`o.mora` em quem é
 // da cidade de quem joga), `v` a vista, `p` o painel e `manda({ t, ... })` devolve a função que manda o comando com o `id` dele.
 // `estado` é um objeto livre que esvazia a cada conversa aberta. Cobrança de cilada e estrago de vila fecham a janela para o resto.
 export const ACOES = [];

@@ -72,14 +72,14 @@ export class Conversa {
     const aliado = o.dono === eu.id;
     const amigo = amigoDe(o, eu.id);
     const bravo = o.bravo.includes(eu.id);
-    const comAliado = !aliado && v.viajantes.some((q) => q.dono === eu.id);
+    const turmaCheia = !aliado && v.viajantes.filter((q) => q.dono === eu.id).length >= VIAJANTE.aliados;
     const { cobra } = o;
     const g = o.mora ? pessoaDaCidade(v, o.id) : null; // quem ele é na cidade de quem joga
     const lista = o.mora ? falasDoMorador(g) : falasPara(o, eu.id);
     if (this.prazo && cobra) this.prazo.textContent = this.quanto(cobra, v.tempo);
     const manda = (pedido) => () => this.p.mandar({ ...pedido, id: o.id });
-    const c = { o, eu, v, p: this.p, conversa: this, estado: this.estado, manda, aliado, amigo, bravo, comAliado };
-    const chave = `${cobra ? `${cobra.nivel}${cobra.item}` : ''}|${eu.nivel}|${o.humor}|${o.dono}|${o.fala}|${amigo}|${bravo}|${o.indo}|${o.ofertas}|${comAliado}|${o.deve?.[eu.id] ?? ''}|${eu.v}|${modo}|${g?.nome ?? ''}|${lista[o.fala % lista.length]}|${chaveDasAcoes(c)}`;
+    const c = { o, eu, v, p: this.p, conversa: this, estado: this.estado, manda, aliado, amigo, bravo, turmaCheia };
+    const chave = `${cobra ? `${cobra.nivel}${cobra.item}` : ''}|${eu.nivel}|${o.humor}|${o.dono}|${o.fala}|${amigo}|${bravo}|${o.indo}|${o.ofertas}|${turmaCheia}|${o.deve?.[eu.id] ?? ''}|${eu.v}|${modo}|${g?.nome ?? ''}|${lista[o.fala % lista.length]}|${chaveDasAcoes(c)}`;
     if (this.visto === chave) return;
     this.visto = chave;
     this.titulo.textContent = aliado ? 'Aliado' : amigo ? 'Amigo' : o.oficio ? OFICIOS[o.oficio].nome : o.mora ? 'Morador' : o.vila ? (o.papel === 'guarda' ? 'Guarda' : 'Morador') : TIPOS[o.humor].nome;

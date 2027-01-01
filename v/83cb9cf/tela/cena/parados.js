@@ -347,7 +347,7 @@ export function desenharObra(c, obra) {
 
 const raioDaMira = (alvo) => (alvo.k === 'solto' ? 0.55 : alvo.k === 'peca' && alvo.p ? Math.max(0.75, PECAS[alvo.p.tipo].w * 0.62) : 0.72);
 // até onde a construção que está na mão age: uma área por alcance, que anda com ela
-const COR_DA_AREA = { cidade: 0x7be08a, oficina: 0x8fd0ff, bau: 0x8fd0ff, luz: 0xffc85a, defesa: 0xff7a6b, olho: 0xd9a2ff, cesto: 0xff9fd0, criacao: 0xc9e27a };
+const COR_DA_AREA = { cidade: 0x7be08a, oficina: 0x8fd0ff, bau: 0x8fd0ff, luz: 0xffa238, defesa: 0xff7a6b, olho: 0xd9a2ff, cesto: 0xff9fd0, criacao: 0xc9e27a };
 export function marcarAreas(c, obra) {
   const tipo = obra && PECAS[obra.tipo] ? obra.tipo : null;
   if (c.areas?.tipo !== tipo || c.areas?.l.some((e) => e.fim)) {
