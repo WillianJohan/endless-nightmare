@@ -68,6 +68,8 @@ function aoAgir(acao, k) {
     return;
   }
   if (acao === 'rolarSobe') return;
+  // o que o teclado abre já mostra onde o Enter escolhe; o primeiro toque do mouse apaga
+  if (controles.modo === 'teclado' && ['usarDesce', 'livro', 'bolsa', 'nivel'].includes(acao)) estado.setas = true;
   if (acao === 'menu') {
     if (estado.reforma) agirNaReforma('cancelar');
     else if (estado.obra) construir(null);

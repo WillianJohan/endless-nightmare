@@ -150,7 +150,7 @@ export function acharAlvo() {
             pena: (verbo && verbo !== 'Evoluir' ? 0 : 0.9) + (p.vila && !f.feira && !f.quadro ? 0.6 : 0),
             texto: f.funda ? 'Ver a cidade · segure para desmontar' : f.desce ? (ehSaida(p) ? 'Subir' : 'Descer · segure para desmontar') : pronto ? `Pegar ${prontos(p)}` : f.feira ? 'Negociar na banca' : f.quadro ? `Ler o quadro de avisos${p.vila ? '' : ' · segure para desmontar'}` : p.vila
               ? `${verbo} ${f.nome.toLowerCase()}`
-              : `${f.sobe ? 'Suba andando · ' : comFio ? 'Abre pelo fio · ' : ''}${verbo ? `${verbo} ${f.nome.toLowerCase()}${f.modos ? ` (${f.modos[p.k ?? 0]})` : ''} · ` : ''}segure para desmontar`,
+              : `${f.sobe ? 'Suba andando · ' : comFio ? 'Abre pelo fio · ' : ''}${verbo ? `${verbo} ${f.nome.toLowerCase()}${f.modos ? ` (${f.modos[p.k ?? 0]})` : ''} · ` : `${f.nome} · `}segure para desmontar`,
             curto: verbo || (comFio ? 'No fio' : 'Desmontar'),
             alto: Math.min(2.2, f.h > 1 ? 2.2 : 1.2),
           });

@@ -27,7 +27,7 @@ export const CIRCUITO = {
   },
   luzRedstone: {
     nome: 'Luz de redstone', w: 1, h: 1, vida: 100, banca: true, receita: { tora: 1, resina: 2, redstone: 2 }, luz: { raio: 6, sempre: true, fio: true },
-    diz: 'Luz forte que acende com o fio e não gasta nada.',
+    diz: 'Ponha em cima do fio. Luz forte que acende com ele e não gasta nada.',
   },
   sino: {
     nome: 'Sino', w: 1, h: 1, vida: 150, banca: true, receita: { ferro: 3, redstone: 1 }, baixa: true, sino: true,

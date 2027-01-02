@@ -77,6 +77,8 @@ function taverna(p, o, eu, tempo) {
   );
 }
 
+export const alugaCama = (o) => !!o.atende && o.oficio !== 'ferreiro' && !!OFICIOS[o.oficio]?.fora;
+
 // `o` é o retrato de quem atende. Devolve o que pôr na janela, ou nada se o ofício é só de troca
 export function servicoDe(p, o, eu, tempo, escolha) {
   const { fora } = OFICIOS[o.oficio];

@@ -58,7 +58,7 @@ const EMPECILHOS = {
   umaCidade: ['já há uma cidade', 'Só cabe uma cidade por mundo. Dá para mudar o Carretel de lugar no modo construção.'],
   cidadeLonge: ['longe da sua cidade', `O novo Carretel vai a até ${CIDADE_SUA.raio} blocos de onde o outro estava.`],
   vilaPerto: ['vila perto demais', `Muito perto de uma vila. Afaste-se uns ${CIDADE_SUA.longeDeVila} blocos da cerca dela.`],
-  coisa: ['tem algo no caminho', 'Tire antes o que está no lugar da obra.'],
+  coisa: ['árvore, pedra ou planta no lugar', 'Tire antes a árvore, a pedra ou a planta que está no lugar da obra, mesmo a que encosta pelo lado de fora.'],
 };
 
 // no andar de cima o chão começa colado em quem está lá: o primeiro quadrado sem chão na direção do olhar, ou null

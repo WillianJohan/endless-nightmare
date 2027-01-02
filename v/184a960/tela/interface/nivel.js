@@ -110,8 +110,8 @@ export function paginasDeNivel(p, eu, fecha) {
       el(
         '.regras-nivel',
         {},
-        el('p', {}, el('b', {}, 'Ganhar. '), 'Bicho e monstro que você derrota soltam bolinhas. Chegue perto que elas vêm; quem é mais difícil solta mais.'),
-        el('p', {}, el('b', {}, 'Gastar. '), 'Cada evolução custa níveis, e a próxima do mesmo tipo custa um a mais. Quanto mais evoluído você está, mais bolinhas pede o próximo nível.'),
+        el('p', {}, el('b', {}, 'Ganhar. '), 'Bicho e monstro que você derrota soltam bolinhas. Chegue perto que elas vêm.'),
+        el('p', {}, el('b', {}, 'Gastar. '), 'Cada evolução custa níveis, e repetir a mesma custa um a mais. O próximo nível também vai pedindo mais bolinhas.'),
         el('p', {}, el('b', {}, 'Perder. '), 'Se você morrer, o nível e as evoluções voltam ao zero. A fama fica.'),
       ),
     ],

@@ -1284,10 +1284,26 @@ h1 .debaus {
   border-radius: 0.6rem;
   background: var(--papel);
 }
+.livro .dir:has(> .regras-nivel) {
+  display: flex;
+  flex-direction: column;
+}
+.equipado.sozinho {
+  height: 15.4rem;
+  flex: none;
+}
+.equipado.sozinho .retrato {
+  width: 14rem;
+  height: 15rem;
+}
 .regras-nivel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
-  gap: 1.1rem;
-  font-size: 2.1rem;
+  align-content: start;
+  gap: 0.8rem;
+  font-size: 1.9rem;
   line-height: 1.15;
 }
 .regras-nivel b {

@@ -1,6 +1,6 @@
 // O que fica parado, chunk a chunk: o chão, as coisas, o que se construiu, o que está largado e os enfeites. Refaz o chunk
 // quando a versão dele muda e solta tudo o que ficou longe.
-import { CHUNK } from '../../nucleo/dados/regras.js';
+import { CHUNK, VOLTA } from '../../nucleo/dados/regras.js';
 import { ANDAR, ANDARES, camadaDe } from '../../nucleo/andares.js';
 import { medidas } from '../../nucleo/terreno.js';
 import { fazerChao, malhaChao } from './chao.js';
@@ -210,7 +210,8 @@ export class Mundo {
             f.planta
           );
           o.coisa = { x: wx, z: wz };
-          if (toco && volta > 0)
+          // perto de construção a árvore não volta (`crescer`, no núcleo): sem o broto, que ficaria ali como árvore de mentira
+          if (toco && volta > 0 && !t.pecaPerto(wx, wz, VOLTA.longeDePeca))
             o.broto = { volta, nome: nomeCoisa(f, t.sorte(wx, wz, 95)), op: { ...o.op, esc: f.esc * (1 - f.varia / 2 + t.sorte(wx, wz, 96) * f.varia), vento: f.vento, sombra: 0.5 } };
           if (alta && ALTAS.has(tipo)) o.copa = true;
           if (f.brilha && volta === undefined) o.luz = { cor: f.brilha, r: 3.2, h: 0.4, i: 0.7, noite: true };

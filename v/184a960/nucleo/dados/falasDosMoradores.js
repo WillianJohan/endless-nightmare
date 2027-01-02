@@ -24,7 +24,7 @@ export const NAO_DEU = ['Tudo bem. A estrada é comprida.', 'Fica para outro dia
 // e do trabalho, quando ele para por alguma coisa (a chave é a da `nota`, em ../cidade/trabalho.js)
 export const DO_TRABALHO = {
   cheio: ['Não cabe mais nada no baú. Fico segurando?', 'Encheu. Precisa de outro baú.'],
-  semCasa: ['Eu traria mais, mas não tem onde pôr.', 'Que casa cuida disto? Nenhuma?'],
+  semCasa: ['Eu traria mais, mas não tem onde pôr.', 'Juntei bastante, e nenhuma casa guarda isso.'],
   semFerramenta: ['Com a mão eu não consigo.'],
   semFogo: ['Cozinhar sem fogo eu não sei.'],
   semCru: ['A panela está vazia.'],

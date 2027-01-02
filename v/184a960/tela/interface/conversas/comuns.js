@@ -7,15 +7,25 @@ import { TROCAS, VIAJANTE } from '../../../nucleo/dados/viajantes.js';
 import { daComFama, faixaDe, temExtra } from '../../../nucleo/fama.js';
 import { contar } from '../../../nucleo/bolsa.js';
 import { registrarAcao } from '../acoesDaConversa.js';
-import { servicoDe } from '../servicos.js';
+import { alugaCama, servicoDe } from '../servicos.js';
 import { nomeDaTroca, quantoTem } from '../trocas.js';
 
 registrarAcao({
   nome: 'servico',
   ordem: 10,
-  quando: ({ o }) => !!o.oficio,
+  quando: ({ o }) => !!o.oficio && !alugaCama(o),
   chave: ({ o, eu, v, conversa }) => `${o.atende}|${faixaDe(eu).id}|${conversa.escolha.k}|${eu.quarto?.ate > v.tempo}`,
   desenhar: ({ o, eu, v, p, conversa }) => servicoDe(p, o, eu, v.tempo, conversa.escolha),
+});
+
+// a cama da taverna fica atrás de um botão: o taverneiro também troca, e tudo junto não cabe
+registrarAcao({
+  nome: 'quarto',
+  ordem: 12,
+  quando: ({ o }) => alugaCama(o),
+  chave: ({ o, eu, v }) => `${faixaDe(eu).id}|${eu.quarto?.ate > v.tempo}|${o.atende}`,
+  desenhar: ({ o, eu, v, p, conversa, estado }) => estado.painel === 'quarto' && servicoDe(p, o, eu, v.tempo, conversa.escolha),
+  botao: () => ({ icone: 'cama', nome: 'Cama para a noite', teste: 'ver-quarto', painel: true }),
 });
 
 registrarAcao({
@@ -116,7 +126,7 @@ registrarAcao({
               ),
             ),
           )
-        : el('p', {}, 'Você não tem comida.'),
+        : el('p.sem-nada', {}, 'Nada de comer na sua bolsa.'),
     );
   },
 });
@@ -125,18 +135,9 @@ registrarAcao({
   nome: 'junto',
   ordem: 50,
   quando: ({ o, amigo }) => !o.vila && (!o.mora || amigo),
-  desenhar({ o, p, manda, aliado, amigo, bravo, turmaCheia }) {
-    if (aliado) return el('button.fazer', { 'data-foco': 'dispensar', 'data-teste': 'dispensar', onclick: manda({ t: 'dispensar' }) }, 'Pode ir');
+  botao({ o, manda, aliado, amigo, bravo, turmaCheia }) {
+    if (aliado) return { icone: 'trouxa', nome: 'Pode ir', foco: 'dispensar', teste: 'dispensar', aperta: manda({ t: 'dispensar' }) };
     const porque = !amigo ? (TIPOS[o.humor].jeito === 'assalta' ? 'Só com amigo. Divida a comida, mais de uma vez.' : 'Só com amigo. Dê comida, troque ou converse.') : bravo ? 'Ele está bravo. Comida ajuda.' : o.indo ? 'Agora ele tem o que fazer.' : turmaCheia ? `Você já tem ${VIAJANTE.aliados} aliados.` : '';
-    return el(
-      '.convite',
-      {},
-      el(
-        `button.fazer${porque ? '.nao' : ''}`,
-        { 'data-foco': 'chamar', 'data-teste': 'chamar', onclick: () => (porque ? p.aviso(porque) : manda({ t: 'chamar' })()) },
-        'Vem comigo',
-      ),
-      porque && el('small', {}, porque),
-    );
+    return { icone: 'trouxa', nome: 'Vem comigo', foco: 'chamar', teste: 'chamar', porque, aperta: manda({ t: 'chamar' }) };
   },
 });

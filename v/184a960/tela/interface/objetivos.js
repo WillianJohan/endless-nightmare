@@ -1,4 +1,4 @@
-// A trilha no canto: o próximo passo, do primeiro machado à porta automática, no máximo dois de cada vez. O que a pessoa já fez conta
+// A trilha no canto: o próximo passo, do primeiro machado ao quadro de avisos da cidade, no máximo dois de cada vez. O que a pessoa já fez conta
 // mesmo que tenha feito antes de ser pedido, e fica lembrado neste aparelho, por mundo. E as missões pegas, enquanto durarem.
 import { ITENS, PECAS } from '../../nucleo/dados/itens.js';
 import { DIA, ehNoite } from '../../nucleo/dados/regras.js';
@@ -46,11 +46,12 @@ const PASSOS = {
     feito: (r) => r.v.cidade?.gente?.length > 0,
     diz: (r) => (r.v.cidade?.pedidos?.length ? 'Alguém quer morar aqui: fale com a pessoa no Carretel' : 'Receba o primeiro morador: casa fechada, cama livre e luz perto dela'),
   },
-  luz: { feito: (r) => r.pecas.some((p) => PECAS[p.tipo].luz?.fio && p.on), diz: () => 'Acenda uma luz de redstone: ligue a luz a uma alavanca com fio' },
+  luz: { feito: (r) => r.pecas.some((p) => PECAS[p.tipo].luz?.fio && p.on), diz: () => 'Acenda uma luz de redstone: ponha fio no chão, e a luz e a alavanca em cima dele' },
   porta: {
     feito: (r) => r.pecas.some((p) => PECAS[p.tipo].porta && temFio(r.v.terreno, p)) && r.pecas.some((p) => PECAS[p.tipo].aciona && PECAS[p.tipo].aciona !== 'mao'),
     diz: () => 'Faça uma porta automática: fio da porta até uma placa de pisar',
   },
+  quadro: { feito: (r) => r.pecas.some((p) => PECAS[p.tipo].quadro), diz: () => 'Ponha um quadro de avisos na cidade: ele traz missões e trocas' },
 };
 const ORDEM = Object.keys(PASSOS);
 const JUNTOS = 2;

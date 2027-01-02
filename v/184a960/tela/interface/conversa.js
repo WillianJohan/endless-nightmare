@@ -1,4 +1,5 @@
-// Falar com um viajante: a fala dele e o que se pode fazer com ele, que são as ações registradas (acoesDaConversa.js). Na cilada, a conta
+// Falar com alguém: em cima quem é e o que diz, no meio o que se troca, e embaixo uma fileira de botões. O que se pode fazer são as ações
+// registradas (acoesDaConversa.js). Na cilada, a conta
 // e as três saídas; a quem deve à vila, o estrago. E os balões do que dizem no mundo.
 import { el, imagem, icone } from './base.js';
 import { glifo } from '../entrada/glifos.js';
@@ -10,9 +11,10 @@ import { VIAJANTE, amigoDe, comNome, escuta, falasPara } from '../../nucleo/dado
 import { OFICIOS } from '../../nucleo/dados/vilas/oficios.js';
 import { partesDaFeira } from './feira.js';
 import { nomeDaTroca, quantoTem } from './trocas.js';
-import { chaveDasAcoes, desenharAcoes } from './acoesDaConversa.js';
+import { botoesDasAcoes, chaveDasAcoes, desenharAcoes } from './acoesDaConversa.js';
 import { falasDoMorador } from '../../nucleo/dados/falasDosMoradores.js';
-import { pessoaDaCidade } from './cidadeTextos.js';
+import { humorDe, pessoaDaCidade, trabalhoDe } from './cidadeTextos.js';
+import { retratoBoneco } from './arte/boneco.js';
 import { calarNaConversa, viuVoce } from './atitudes.js';
 import './conversas/indice.js';
 
@@ -22,8 +24,12 @@ export class Conversa {
   constructor(painel) {
     this.p = painel;
     this.aberta = null;
+    this.cara = el('img.cara-dele', { alt: '', draggable: false });
     this.titulo = el('h1');
+    this.papel = el('span.papel-dele', { 'data-teste': 'quem-e' });
+    this.fala = el('p.fala', { 'data-teste': 'fala' });
     this.corpo = el('.corpo');
+    this.pe = el('footer.pe-conversa');
     this.dicas = el('.rodape');
     this.raiz = el(
       '.camada.veujanela.conversa',
@@ -31,9 +37,10 @@ export class Conversa {
       el(
         'section.janela.pag',
         { 'data-teste': 'conversa' },
-        this.titulo,
+        el('header.topo-conversa', {}, this.cara, el('div', {}, el('.nome-dele', {}, this.titulo, this.papel), this.fala)),
         el('button.fecha', { ariaLabel: 'Fechar', 'data-foco': 'fechar', onclick: () => this.fechar() }, icone('fecha')),
         this.corpo,
+        this.pe,
       ),
       this.dicas,
     );
@@ -79,16 +86,20 @@ export class Conversa {
     if (this.prazo && cobra) this.prazo.textContent = this.quanto(cobra, v.tempo);
     const manda = (pedido) => () => this.p.mandar({ ...pedido, id: o.id });
     const c = { o, eu, v, p: this.p, conversa: this, estado: this.estado, manda, aliado, amigo, bravo, turmaCheia };
-    const chave = `${cobra ? `${cobra.nivel}${cobra.item}` : ''}|${eu.nivel}|${o.humor}|${o.dono}|${o.fala}|${amigo}|${bravo}|${o.indo}|${o.ofertas}|${turmaCheia}|${o.deve?.[eu.id] ?? ''}|${eu.v}|${modo}|${g?.nome ?? ''}|${lista[o.fala % lista.length]}|${chaveDasAcoes(c)}`;
+    const chave = `${cobra ? `${cobra.nivel}${cobra.item}` : ''}|${eu.nivel}|${o.humor}|${o.skin}|${g ? `${trabalhoDe(g)}${humorDe(g.animo)}` : ''}|${o.dono}|${o.fala}|${amigo}|${bravo}|${o.indo}|${o.ofertas}|${turmaCheia}|${o.deve?.[eu.id] ?? ''}|${eu.v}|${modo}|${g?.nome ?? ''}|${lista[o.fala % lista.length]}|${chaveDasAcoes(c)}`;
     if (this.visto === chave) return;
     this.visto = chave;
-    this.titulo.textContent = aliado ? 'Aliado' : amigo ? 'Amigo' : o.oficio ? OFICIOS[o.oficio].nome : o.mora ? 'Morador' : o.vila ? (o.papel === 'guarda' ? 'Guarda' : 'Morador') : TIPOS[o.humor].nome;
-    if (g) this.titulo.textContent = `${g.nome}, ${g.pede ? 'de passagem' : aliado ? 'aliado' : amigo ? 'seu amigo' : 'morador'}`;
-    if (o.nome) this.titulo.textContent = `${o.nome}, ${o.chefe ? 'o chefe do bando' : this.titulo.textContent.toLowerCase()}`;
+    const papel = aliado ? 'Aliado' : amigo ? 'Amigo' : o.oficio ? OFICIOS[o.oficio].nome : o.mora ? 'Morador' : o.vila ? (o.papel === 'guarda' ? 'Guarda' : 'Morador') : TIPOS[o.humor].nome;
+    const nome = g?.nome ?? o.nome;
+    const sobre = g
+      ? [g.pede ? 'De passagem' : aliado ? 'Seu aliado' : amigo ? 'Seu amigo' : 'Morador', ...(g.pede ? [] : [trabalhoDe(g), `Humor: ${humorDe(g.animo).toLowerCase()}`])]
+      : [o.chefe ? 'Chefe do bando' : nome ? papel : (aliado || amigo) && TIPOS[o.humor]?.nome];
+    this.#quem(nome ?? papel, sobre.filter(Boolean), retratoBoneco(o.skin, 192, true));
     // na cilada ele só fala da conta; no assalto, continua com a fala dele
     const daCobranca = FALAS_DO_BANDO[v.cidade?.ataque?.quem === 'vigilia' ? 'vigiliaCobra' : 'cobra'];
     const diz = cobra?.cidade ? daCobranca[Number(o.id.slice(1)) % daCobranca.length] : cobra?.n !== undefined ? COBRANCA[o.humor][cobra.n] : comNome(lista[o.fala % lista.length], eu.nome);
-    const partes = [el('p.fala', { 'data-teste': 'fala' }, `“${diz}”`)];
+    this.fala.textContent = `“${diz}”`;
+    const partes = [];
     if (cobra) partes.push(this.#conta(cobra, eu, v.tempo, manda));
     else this.prazo = this.cobrouEm = null;
     if (cobra?.n !== undefined || cobra?.cidade) return this.#mostrar(partes, modo);
@@ -96,7 +107,7 @@ export class Conversa {
     if (o.deve?.[eu.id]) return this.#mostrar([...partes, viuVoce(c) && calarNaConversa(c), this.#estrago(o, eu, manda)].filter(Boolean), modo);
 
     partes.push(...desenharAcoes(c));
-    this.#mostrar(partes, modo);
+    this.#mostrar(partes, modo, this.#botoes(c));
   }
   quanto(cobra, tempo) {
     return `Ele espera mais ${Math.max(0, Math.ceil(cobra.ate - tempo))} s. Demorar ou fugir é briga.`;
@@ -156,9 +167,44 @@ export class Conversa {
       this.prazo,
     );
   }
-  #mostrar(partes, modo) {
+  // a fileira de baixo: todos do mesmo tamanho, e uma linha só para dizer por que algum está apagado
+  #botoes(c) {
+    const todos = botoesDasAcoes(c);
+    if (!todos.length) return [];
+    const aberto = (b) => b.painel && c.estado.painel === b.acao;
+    const aperta = (b) => () => {
+      if (b.porque) c.p.aviso(b.porque);
+      else if (b.painel) c.estado.painel = aberto(b) ? null : b.acao;
+      else b.aperta();
+    };
+    const porques = todos.filter((b) => b.porque);
+    return [
+      el('.acoes-dele', {}, todos.map((b) =>
+        el(
+          `button.acao-dele${b.porque ? '.nao' : ''}`,
+          { 'data-foco': b.foco ?? b.teste, 'data-teste': b.teste, ariaDisabled: b.porque ? 'true' : null, ariaExpanded: b.painel ? String(aberto(b)) : null, onclick: aperta(b) },
+          imagem(b.icone), el('span', {}, b.nome),
+        ))),
+      porques.length > 0 && el('p.porque', { 'data-teste': 'porque' }, porques.map((b) => el('span', {}, el('b', {}, `${b.nome}: `), b.porque))),
+    ].filter(Boolean);
+  }
+  #quem(nome, sobre, cara) {
+    this.titulo.textContent = nome;
+    this.papel.textContent = sobre.join(' · ');
+    this.cara.hidden = !cara;
+    if (cara && this.cara.src !== cara) this.cara.src = cara;
+  }
+  // a banca não tem rosto: só o nome e a fala
+  banqueiro(nome, fala) {
+    this.#quem(nome, []);
+    this.fala.textContent = `“${fala}”`;
+  }
+  #mostrar(partes, modo, pe = []) {
     this.corpo.replaceChildren(...partes);
-    this.corpo.querySelector('.troca, .comida, .fazer')?.setAttribute('data-foco-inicial', 'true');
+    this.corpo.hidden = !partes.length;
+    this.pe.replaceChildren(...pe);
+    this.pe.hidden = !pe.length;
+    this.raiz.querySelector('.troca:not(.nao), .comida, .corpo .fazer, .corpo .s, .acao-dele')?.setAttribute('data-foco-inicial', 'true');
     const par = (a, t) => glifo(a, modo).length && el('span', {}, ...glifo(a, modo), t);
     this.dicas.replaceChildren(...(modo === 'toque' ? [] : [par('confirmar', 'Escolher'), par('voltar', 'Fechar')]).filter(Boolean));
   }

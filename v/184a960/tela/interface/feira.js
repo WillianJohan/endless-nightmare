@@ -40,14 +40,12 @@ export function partesDaFeira(c, v) {
   const chave = `${eu.v}|${p.controles.modo}`;
   if (c.visto === chave) return null;
   c.visto = chave;
-  c.titulo.textContent = `Banca de ${feira.tema}`;
   const [grupo, n] = feira.fala;
-  const partes = [el('p.fala', { 'data-teste': 'fala' }, `“${FEIRA.falas[grupo][n]}”`)];
-  if (feira.deve) return [...partes, pazes(p, id, eu)];
+  c.banqueiro(`Banca de ${feira.tema}`, FEIRA.falas[grupo][n]);
+  if (feira.deve) return [pazes(p, id, eu)];
   const lista = (titulo, ofertas) =>
     ofertas.length > 0 && el('div', {}, el('h3', {}, titulo), el('.trocas', {}, ofertas.map((o) => oferta(p, id, eu, o))));
   return [
-    ...partes,
     lista('Isto era seu!', feira.ofertas.filter((o) => o.roubo)),
     ...GRUPOS.map(([tipo, titulo]) => lista(titulo, feira.ofertas.filter((o) => o.tipo === tipo && !o.roubo))),
   ].filter(Boolean);

@@ -255,7 +255,7 @@ export class Janela {
             ? el('button.fazer', { 'data-foco': 'dormir', onclick: () => this.p.mandar({ t: 'acordar' }) }, 'Acordar')
             : el(
                 'button.fazer',
-                { 'data-foco': 'dormir', 'data-teste': 'dormir', onclick: () => this.p.mandar({ t: 'dormir', id: p.id }) },
+                { 'data-foco': 'dormir', 'data-foco-inicial': 'true', 'data-teste': 'dormir', onclick: () => this.p.mandar({ t: 'dormir', id: p.id }) },
                 'Dormir e renascer aqui',
               ),
         );

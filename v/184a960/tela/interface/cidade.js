@@ -256,7 +256,7 @@ function gente(p, v, c, folhas, estado, muda) {
       ),
     ],
     dir: [
-      el('h1', {}, g.nome, el('small.debaus', {}, c.prefeito === g.id ? 'prefeitura' : TIPOS[g.humor].nome.toLowerCase())),
+      el('h1', {}, g.nome, el('small.debaus', {}, c.prefeito === g.id ? 'prefeitura' : g.humor === 'amigo' ? 'morador' : TIPOS[g.humor].nome.toLowerCase())),
       lista(
         el('.humor-de', { 'data-teste': 'humor' }, el('b', {}, `Humor: ${humorDe(g.animo).toLowerCase()}`), barra(g.animo / 100, cor(g.animo))),
         g.sai && el('p.ruim', {}, `Sai em ${minutos(g.sai - v.tempo)}. ${comoSegurar(g.motivos)}`),
