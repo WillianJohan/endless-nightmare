@@ -1,0 +1,940 @@
+/* O jogo na tela de toque: o meio fica livre, e o que se lê tem 14 px de verdade ou mais. Vem por último de propósito: refaz para o
+   dedo o que as outras folhas desenham para o computador. A primeira parte vale para todo toque; a segunda, para o celular deitado. */
+
+/* ---- o anel costurado, em volta do botão de magia */
+.anel {
+  overflow: visible;
+  pointer-events: none;
+}
+.anel circle {
+  fill: none;
+}
+.anel .pano {
+  stroke: var(--k);
+  stroke-width: 11;
+}
+.anel .cheio {
+  stroke: #7fd04a;
+  stroke-width: 6;
+}
+.anel .vaos {
+  stroke: var(--k);
+  stroke-width: 7;
+}
+.risco-anel {
+  stroke: var(--creme);
+  stroke-width: 3;
+}
+body:not(.toque) :is(.corpo-barra, .magia .anel) {
+  display: none;
+}
+
+/* ---- todo toque */
+.toque #painel {
+  --p: calc(1px * clamp(0.85, var(--tamanho), 1.1)); /* o que segue o "Tamanho da interface" sem deixar de ser legível */
+  --lado-esq: max(12px, env(safe-area-inset-left));
+  --lado-dir: max(12px, env(safe-area-inset-right));
+  --topo-mapa: 10px;
+  /* para antes do direcional da construção */
+  --mapa: min(82px * var(--zoom-mapa, 1), 100vh - 210px);
+  --lado-obj: var(--lado-esq); /* embaixo do minimapa ficam os objetivos */
+  --topo-obj: calc(var(--topo-mapa) + var(--mapa) + 8px);
+}
+.toque #painel[data-mapa=''] {
+  --topo-obj: 10px;
+}
+.toque .minimapa,
+.toque [data-mapa] .minimapa {
+  top: var(--topo-mapa);
+  left: var(--lado-esq);
+}
+.toque [data-mapa='alto-dir'] .minimapa {
+  /* à esquerda dos botões do alto: embaixo do relógio moram a magia e a roda */
+  left: auto;
+  right: calc(var(--lado-dir) + 232px);
+}
+.toque [data-mapa='alto-dir'] .objetivos {
+  top: 10px;
+}
+.toque .quem-sou {
+  display: none; /* a vida e a comida moram na barra de baixo; a Linha, no botão de magia; a estamina, nos pés do boneco */
+}
+.toque .relogio {
+  right: var(--lado-dir);
+  top: 8px;
+}
+.toque .relogio .sol {
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+.toque .sol text {
+  font-size: 36px;
+  transform: translateY(-4px);
+}
+.toque .sol text:nth-last-of-type(2) {
+  display: none; /* "DIA" não cabe legível */
+}
+.toque .relogio small {
+  position: absolute;
+  top: 54px;
+  right: 0;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.toque .topo {
+  right: calc(var(--lado-dir) + 60px);
+  top: 10px;
+  gap: 6px;
+}
+.toque .canto {
+  width: 48px;
+  height: 48px;
+  border-width: 3px;
+  border-radius: 14px;
+}
+.toque:not(.com-camera) .camera {
+  display: none; /* girar é arrastar e aproximar é a pinça; os Ajustes trazem os botões de volta */
+}
+.toque .salvo {
+  position: absolute;
+  top: 50px;
+  right: 62px;
+  white-space: nowrap;
+  font-size: 15px;
+}
+/* os objetivos ficam embaixo do minimapa; os avisos, que passam, no alto e no meio */
+.toque .coluna {
+  display: contents;
+}
+.toque .objetivos {
+  position: absolute;
+  top: var(--topo-obj);
+  left: var(--lado-obj);
+  width: 170px;
+  justify-items: start;
+}
+.toque .objetivos li {
+  padding: 3px 9px;
+  font-size: 15px;
+  border-width: 3px;
+}
+.toque .objetivos li:nth-child(n + 2) {
+  display: none;
+}
+.toque .avisos {
+  position: absolute;
+  top: 8px;
+  /* no meio da tela, ou antes, para não chegar aos botões do alto */
+  --larga: min(300px, 100vw - 470px);
+  left: min(50vw - 6px, 100vw - var(--lado-dir) - 224px - var(--larga) / 2);
+  width: var(--larga);
+  translate: -50%;
+  justify-items: center;
+  font-size: 16px;
+}
+/* com o minimapa à direita, entre os objetivos e ele */
+.toque [data-mapa='alto-dir'] .avisos {
+  --ate-mapa: calc(100vw - var(--lado-dir) - 240px - var(--mapa));
+  left: calc((var(--lado-esq) + 178px + var(--ate-mapa)) / 2);
+  width: min(300px, var(--ate-mapa) - var(--lado-esq) - 178px);
+  translate: -50%;
+}
+.toque.com-camera .avisos {
+  top: 66px;
+}
+.toque.construindo .avisos,
+.toque.reformando .avisos {
+  top: 60px;
+}
+.toque .avisos :is(.forte, .boa) {
+  font-size: 18px;
+}
+.toque :is(.avisos, .pegos) p {
+  padding: 3px 10px;
+  border-width: 3px;
+}
+/* o lugar novo, e o bilhete na cor de quem escreveu */
+.toque .avisos b {
+  font: 18px/1.1 Londrina;
+}
+.toque .avisos .bilhete {
+  background: #fff2cf;
+  color: #2a1c2e;
+}
+.toque .avisos .bilhete.avesso {
+  background: #3f2a6c;
+  color: #f1e8ff;
+}
+.toque .avisos .bilhete.dois {
+  background: linear-gradient(100deg, #fff2cf 50%, #e3d4f7 50%);
+}
+/* o que se pegou: embaixo do relógio, longe do boneco e acima da magia */
+.toque .pegos {
+  position: absolute;
+  top: 78px;
+  right: var(--lado-dir);
+  max-width: 230px;
+  gap: 3px;
+  font-size: 15px;
+}
+.toque .pegos p:nth-last-child(n + 3),
+.toque .pegos:has(.achado) p:not(:last-child) {
+  display: none;
+}
+/* tela mais baixa: só cabe um antes da magia */
+@media (max-height: 385px) {
+  .toque .pegos p:not(:last-child) {
+    display: none;
+  }
+}
+.toque .pegos .ic {
+  width: 20px;
+  height: 20px;
+}
+.toque .pegos .achado {
+  gap: 0 8px;
+}
+/* bilhete por ler no livro */
+.toque .tem-novo {
+  position: relative;
+}
+.toque .tem-novo::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 15px;
+  height: 15px;
+  background: var(--vermelho);
+  border: 3px solid var(--k);
+  border-radius: 50%;
+}
+.toque.construindo :is(.objetivos, .pegos) {
+  opacity: 0.3;
+}
+/* a barra de baixo: nove bolsos e, em cima, os corações, a comida e o nível. Um pouco à esquerda do meio, porque à direita estão os
+   botões em L: `--fim` é a beirada esquerda do mais próximo deles, com a folga */
+.toque #painel {
+  --lado-bolso: 38px;
+  /* o tamanho da vida, da comida e do nível: mude só aqui */
+  --medida: 16px;
+  --alto-nivel: 6px;
+  --larga: calc(var(--lado-bolso) * 9 + 82px);
+  --fim: calc(max(14px, env(safe-area-inset-right)) + 38px + 86px + 29px + 10px);
+}
+.toque .cinto {
+  left: min(max(168px, 50vw - 254px), 100vw - var(--fim) - var(--larga));
+  bottom: max(6px, env(safe-area-inset-bottom));
+  translate: none;
+  width: var(--larga);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.toque .cinto .veste {
+  display: none;
+}
+.toque .corpo-barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 0 6px;
+  pointer-events: none;
+}
+.toque .corpo-barra :is(.coracoes, .coxas) {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  max-width: none;
+}
+.toque .corpo-barra :is(.coracao, .coxa) {
+  flex: none;
+  width: var(--medida);
+  height: var(--medida);
+  overflow: visible;
+}
+.coxas.pouco {
+  animation: pulsa 0.8s ease-in-out infinite alternate;
+}
+/* a barra de nível: uma costura azul. Tocar abre as evoluções: o dedo pega também a linha dos corações, e nunca os bolsos */
+.toque .cinto .nivel {
+  position: relative;
+  inset: auto;
+  translate: none;
+  display: block;
+  width: calc(100% - 12px);
+  height: var(--alto-nivel);
+  margin: 0 6px;
+  padding: 0;
+  background: none;
+  border: 0;
+  pointer-events: auto;
+}
+.toque .cinto .nivel::before {
+  content: '';
+  position: absolute;
+  inset: -26px 0 -3px;
+}
+.toque .cinto .nivel .trilha {
+  position: static;
+  width: 100%;
+  height: 100%;
+  padding: 1px 2px;
+  background: var(--k);
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.toque .cinto .nivel .trilha u {
+  position: static;
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #5cc9f0 0 9px, var(--k) 9px 12px);
+  border-radius: 0;
+  box-shadow: none;
+}
+.toque .cinto .nivel.quase .trilha u {
+  background: repeating-linear-gradient(90deg, #b9f0ff 0 9px, var(--k) 9px 12px);
+}
+.toque .cinto .nivel .brilho {
+  height: 100%;
+  border-radius: 4px;
+}
+.toque .cinto .nivel > span {
+  display: none;
+}
+.toque .cinto > .bolsos {
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+  background: var(--couro);
+  border: 3px solid var(--k);
+  border-radius: 14px;
+  pointer-events: auto;
+}
+.toque .cinto .s {
+  width: var(--lado-bolso);
+  height: 40px;
+  min-width: 0;
+  border-width: 3px;
+  border-radius: 10px;
+}
+.toque .cinto .s .ic {
+  width: 31px;
+  height: 31px;
+}
+.toque .cinto .s b {
+  right: 1px;
+  bottom: -3px;
+  font-size: 17px;
+}
+.toque .cinto .s.on {
+  outline: 3px solid var(--vermelho);
+  outline-offset: 0;
+  transform: none;
+}
+/* os outros bolsos: vira a página */
+.toque .cinto .sobra {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border-width: 3px;
+  border-radius: 10px;
+  font-size: 21px;
+}
+.toque .cinto .sobra::before {
+  content: '';
+  position: absolute;
+  inset: -8px -9px -8px 0;
+}
+.toque .cinto .sobra small {
+  font-size: 14px;
+  line-height: 1;
+}
+/* sem outros bolsos os nove ocupam a barra toda */
+.toque .cinto .bolsos:has(.sobra[hidden]) .s {
+  flex: 1;
+}
+.toque.construindo .cinto {
+  display: none;
+}
+.toque .acao small {
+  font-size: 15px;
+}
+.toque .botoes .usar small {
+  top: -12px;
+  bottom: auto;
+}
+.toque .magia .anel {
+  position: absolute;
+  inset: -9px;
+}
+.magia .anel .cheio {
+  stroke: #e25cb8;
+  stroke-width: 5;
+}
+.magia .anel .pano {
+  stroke-width: 8;
+}
+/* sem Linha que chegue, apaga o desenho e não o anel, que diz quanto falta */
+.toque .botoes .magia.vazio {
+  opacity: 1;
+}
+.toque .botoes .magia.vazio .ic,
+.toque .magia.vazio .cheio {
+  opacity: 0.5;
+}
+.toque .magia.nega {
+  animation: nega 0.3s linear 2;
+}
+
+/* ---- celular deitado */
+@media (max-height: 520px) {
+  /* a dica de luta cabe entre o minimapa e os botões do alto */
+  .toque .licao {
+    left: calc((100vw - 142px) / 2);
+    max-width: min(42vw, 100vw - 352px);
+  }
+  /* 1rem de 8 px no lugar de 6: a letra menor das folhas (1,8rem) passa de 14 px. As janelas não seguem o "Tamanho da interface" */
+  :root:has(.toque) {
+    --rem: 8px;
+  }
+  :root:has(.toque):not(:has(#telas:not([hidden]))) {
+    font-size: clamp(7.8px, 8px * var(--tamanho), 8.8px);
+  }
+  :root:has(.toque .camada:not([hidden])):not(:has(#telas:not([hidden]))) {
+    font-size: 8px;
+  }
+  :root:has(.toque .morte:not([hidden])):not(:has(#telas:not([hidden]))) {
+    font-size: min(7.8px, 100vh / 46);
+  }
+  .toque #painel small,
+  .toque .placas p,
+  .toque .lugar small {
+    font-size: max(1.8rem, 14px);
+  }
+  /* o aviso de mundo parado aparece e sai, sem cobrir o livro */
+  .toque .parado {
+    left: 50%;
+    top: auto;
+    bottom: 10px;
+    translate: -50%;
+    opacity: 0;
+    font-size: 16px;
+    animation: parou 2.2s;
+  }
+  /* no livro, no pé da bolsa, onde não há botão */
+  .toque .veulivro:not([hidden]) ~ .parado {
+    left: 82%;
+  }
+  @keyframes parou {
+    from,
+    80% {
+      opacity: 1;
+    }
+  }
+  .toque .fecha {
+    right: 4px;
+    top: 1px;
+    width: 44px;
+    height: 40px;
+  }
+  .toque .fecha::after {
+    inset: -2px;
+  }
+  .toque .pag h1 {
+    margin-bottom: 6px;
+    font-size: 25px;
+  }
+
+  /* o livro usa a tela inteira: as abas em duas colunas e as duas páginas */
+  .toque .veulivro {
+    padding: 0;
+  }
+  .toque .livro {
+    position: absolute;
+    inset: 5px max(6px, env(safe-area-inset-right)) 5px max(6px, env(safe-area-inset-left));
+    display: grid;
+    grid-template: minmax(0, 1fr) / 104px minmax(0, 1.08fr) minmax(0, 1fr);
+    width: auto;
+    height: auto;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .toque .abas {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 4px;
+    margin: 0 4px 0 0;
+  }
+  .toque .aba,
+  .toque .aba[aria-pressed='true'] {
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 3px solid var(--k) !important;
+    border-radius: 14px 6px 6px 14px;
+  }
+  .toque .aba .ic {
+    width: 38px;
+    height: 38px;
+  }
+  .toque .livro .pag {
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: 10px 14px;
+    border-width: 4px;
+  }
+  .toque .receitas {
+    margin-top: 0;
+  }
+  .toque .receitas .s {
+    width: 46px;
+    height: 46px;
+  }
+  .toque .grupo {
+    grid-template-columns: 62px 1fr;
+    gap: 6px;
+  }
+  .toque .grupo h3 {
+    font-size: 15px;
+  }
+  .toque .atalhos ~ * .grupo h3 {
+    margin-bottom: 6px;
+  }
+  .toque .atalhos {
+    display: flex;
+    flex: none;
+    touch-action: pan-x;
+    margin: 0 0 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .toque .atalho {
+    flex: 1 0 44px;
+    height: 44px;
+  }
+  .toque .atalho img {
+    width: 34px;
+    height: 34px;
+  }
+  .toque .ficha {
+    min-height: 0;
+    margin-top: 4px;
+    padding-top: 5px;
+    border-width: 3px;
+  }
+  /* da receita, o desenho já está marcado na lista */
+  .toque .ficha:has(.fundo) .grande-ic {
+    display: none;
+  }
+  .toque .det {
+    gap: 10px;
+    margin-bottom: 5px;
+  }
+  .toque .det .diz > * + * {
+    margin-top: 2px;
+  }
+  .toque .det .diz > .detalhes + h2 {
+    margin-top: 0;
+  }
+  .toque .det .grande-ic {
+    width: 44px;
+    height: 44px;
+    border-width: 3px;
+  }
+  .toque .det h2 {
+    font-size: 19px;
+  }
+  .toque .det h2 small,
+  .toque .det p,
+  .toque .det .oficina {
+    font-size: 15px;
+  }
+  .toque .det h2 small {
+    margin-left: 7px;
+  }
+  .toque .numeros {
+    gap: 2px 8px;
+  }
+  .toque .curta .numeros {
+    height: 21px;
+  }
+  .toque .det .stat b {
+    font-size: 16px;
+  }
+  .toque .oficina {
+    height: 21px;
+    padding: 0 7px 0 3px;
+    border-width: 2px;
+    border-radius: 7px;
+  }
+  .toque .oficina .ic {
+    width: 17px;
+    height: 17px;
+  }
+  .toque .detalhes {
+    min-width: 44px;
+    height: 40px;
+    padding: 0 7px;
+    justify-content: center;
+    font-size: 16px;
+    border-width: 3px;
+  }
+  .toque .ficha .fundo {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .toque .ficha .fundo .s {
+    width: 40px;
+    height: 42px;
+  }
+  .toque .s.custo b {
+    font-size: 15px;
+  }
+  .toque .ficha .acoes {
+    gap: 8px;
+    margin-top: 4px;
+    padding-bottom: 5px;
+  }
+  .toque :is(.livro, .janela) .fazer {
+    min-height: 44px;
+    padding: 2px 13px;
+    font-size: 19px;
+  }
+  .toque p.vazia {
+    margin: 20px 0;
+  }
+  .toque .sustento {
+    right: 54px;
+    top: 12px;
+    gap: 3px;
+  }
+  .toque .sustento :is(.coracoes, .barrinha) {
+    width: 96px;
+  }
+  .toque .sustento .coracao {
+    width: 18px;
+    height: 17px;
+  }
+  .toque .sustento .barrinha {
+    height: 13px;
+  }
+  .toque .sustento :is(.linha-vida b, .barrinha span) {
+    min-width: 26px;
+    font-size: 16px;
+  }
+  .toque .sustento .barrinha span {
+    top: -4px;
+    left: calc(100% + 7px);
+  }
+  .toque .rendeu {
+    top: 48px;
+    left: 50%;
+    z-index: 4;
+  }
+  /* duas filas de cinco: as mãos, as ferramentas, o que se veste e a defesa; o boneco vestido está no próprio jogo */
+  .toque .equipado {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px 5px;
+    height: auto;
+    margin: 4px 0 7px;
+  }
+  .toque .equipado .retrato {
+    display: none;
+  }
+  .toque :is(.lugar, .defesa) {
+    position: static;
+  }
+  .toque .lugar .s {
+    width: 100%;
+    height: 40px;
+  }
+  .toque .lugar {
+    display: block;
+  }
+  .toque .defesa {
+    align-self: start;
+    translate: none;
+    white-space: normal;
+    width: auto;
+    min-width: 0;
+    height: 40px;
+    padding: 0 1px;
+    border-width: 2px;
+    font-size: 14px;
+  }
+  .toque .defesa b {
+    font-size: 19px;
+  }
+  .toque .livro .grade,
+  .toque .livro .grade.cheia {
+    flex: 0 1 auto;
+    min-height: 0;
+    margin: 0;
+    grid-template-columns: repeat(5, 1fr);
+    grid-auto-rows: minmax(0, 50px);
+    gap: 5px;
+  }
+  .toque .livro .grade.cheia {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .toque .livro .grade.enorme {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .toque .livro .grade .s {
+    width: auto;
+    height: auto;
+    min-height: 40px;
+  }
+  .toque .livro .grade .s .ic {
+    width: 38px;
+    height: 38px;
+  }
+  .toque .livro .grade.enorme .s .ic {
+    width: 32px;
+    height: 32px;
+  }
+  .toque .s b {
+    font-size: 18px;
+  }
+  /* evoluções: a página delas é a larga */
+  .toque .livro:has(.evolucoes) {
+    grid-template-columns: 106px minmax(0, 1.75fr) minmax(0, 1fr);
+  }
+  .toque .trilho.denivel {
+    margin-bottom: 4px;
+  }
+  .toque .evolucao {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 5px 0;
+  }
+  .toque .evolucao .grande-ic {
+    width: 40px;
+    height: 40px;
+    border-width: 3px;
+  }
+  .toque .evolucao .grande-ic .ic {
+    width: 28px;
+    height: 28px;
+  }
+  .toque .evolucao > div:nth-child(2) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+  }
+  .toque .evolucao h2 {
+    font-size: 18px;
+  }
+  .toque .evolucao p {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    font-size: 14.5px;
+    line-height: 1.05;
+  }
+  .toque .degraus {
+    flex-wrap: wrap;
+    gap: 0 3px;
+    margin: 0;
+  }
+  .toque .degraus i {
+    width: 10px;
+    height: 10px;
+    border-width: 2px;
+  }
+  .toque .evolucao .fazer {
+    min-width: 66px;
+  }
+  .toque .fama {
+    font-size: 15px;
+  }
+  .toque .do-boneco .equipado {
+    display: none;
+  }
+  .toque .contos {
+    height: auto;
+    flex: 1;
+    min-height: 0;
+    font-size: 17px;
+  }
+  .toque .contos.do-boneco {
+    font-size: 15px;
+  }
+  .toque .do-boneco b {
+    font-size: 16px;
+  }
+
+  /* as janelas: baú, fogo, bancada e conversa, de lado a lado */
+  .toque .veujanela {
+    padding: 5px max(6px, env(safe-area-inset-right)) 5px max(6px, env(safe-area-inset-left));
+  }
+  .toque .janela {
+    padding: 10px 18px;
+    border-width: 4px;
+  }
+  .toque :is(.bau, .cozinha, .imbui, .conversa) .janela {
+    width: 100%;
+  }
+  .toque .janela .corpo {
+    gap: 8px;
+    margin: 0 -4px;
+    padding: 4px;
+    overscroll-behavior: contain;
+  }
+  .toque .janela .corpo .s {
+    touch-action: pan-y;
+  }
+  .toque.toque .cozinha .janela .corpo,
+  .toque .imbui .janela .corpo {
+    gap: 8px 18px;
+  }
+  .toque .aba-da-arma {
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .toque .atributo {
+    min-height: 58px;
+    padding: 4px 6px;
+  }
+  .toque .atributo b {
+    font-size: 16px;
+  }
+  .toque .atributo small {
+    font-size: 14px;
+  }
+  .toque .s .nv {
+    font-size: 14px;
+  }
+  .toque .metade + .metade {
+    padding-left: 18px;
+  }
+  .toque .arruma {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .toque .doislados {
+    gap: 14px;
+  }
+  .toque .doislados .lado {
+    flex: 1;
+    display: block;
+    align-self: stretch;
+    justify-items: normal; /* o Chrome novo alinha por aqui também em bloco */
+    min-width: 0;
+  }
+  .toque .doislados .lado + .lado {
+    padding-left: 14px;
+  }
+  .toque .lado h3 {
+    margin-bottom: 4px;
+    justify-self: start;
+    text-align: left;
+    font-size: 18px;
+  }
+  .toque .doislados .grade {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .toque .doislados .grade:is(.muita, .triplo) {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .toque .doislados .grade .s {
+    width: auto;
+    height: 48px;
+  }
+
+  /* a roda e o mapa */
+  .toque .disco {
+    width: 94vh;
+    height: 94vh;
+  }
+  .toque .gomoic {
+    width: 14vh;
+    height: 14vh;
+  }
+  .toque .disco .meio {
+    width: 34vh;
+  }
+  .toque .disco .meio h2 {
+    font-size: 21px;
+  }
+  .toque .disco .meio p {
+    font-size: 15px;
+  }
+  .toque .atlas button {
+    min-width: 46px;
+    height: 46px;
+  }
+  .toque .rosa {
+    right: calc(max(1.6rem, env(safe-area-inset-right)) + 54px);
+  }
+  .toque .rosa > * {
+    font-size: 14px;
+  }
+
+  @media (max-width: 800px) {
+    .toque .equipado {
+      margin-bottom: 5px;
+    }
+    .toque .defesa b {
+      font-size: 17px;
+    }
+  }
+
+  /* celular pequeno, de menos de 720 px de largura */
+  @media (max-width: 719px) {
+    .toque #painel {
+      --lado-bolso: 36px;
+    }
+    .toque .livro {
+      grid-template-columns: 92px minmax(0, 1.04fr) minmax(0, 1fr);
+    }
+    .toque .livro .pag {
+      padding-inline: 9px;
+    }
+    .toque .evolucao > div:nth-child(2) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .toque .evolucao .degraus b {
+      margin-left: 3px;
+    }
+    .toque .evolucao h2 {
+      font-size: 16px;
+    }
+    .toque .evolucao .degraus i {
+      width: 8px;
+      height: 8px;
+    }
+  }
+
+  /* pausa e Ajustes: botões do tamanho do dedo */
+  .toque #telas :is(.mostarda, .grande),
+  .toque .ajuste button {
+    min-height: 44px;
+  }
+}
