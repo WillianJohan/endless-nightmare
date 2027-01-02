@@ -4,7 +4,7 @@ import { CONTRATO } from '../../../nucleo/dados/ataque.js';
 import { VOCACOES } from '../../../nucleo/dados/jeitos.js';
 import { registrarAcao } from '../acoesDaConversa.js';
 import { quantoTem } from '../trocas.js';
-import { humorDe, pessoaDaCidade, trabalhoDe } from '../cidadeTextos.js';
+import { pessoaDaCidade } from '../cidadeTextos.js';
 
 const pessoa = ({ v, o }) => (o.mora ? pessoaDaCidade(v, o.id) : null);
 
@@ -41,16 +41,9 @@ registrarAcao({
   nome: 'ficha',
   ordem: 35,
   quando: (c) => !!pessoa(c) && !pessoa(c).pede,
-  chave: (c) => `${humorDe(pessoa(c).animo)}|${pessoa(c).sai ?? ''}|${trabalhoDe(pessoa(c))}`,
-  desenhar(c) {
-    const g = pessoa(c);
-    return el(
-      '.convite',
-      {},
-      el('button.fazer', { 'data-foco': 'ficha', 'data-teste': 'ver-ficha', onclick: () => c.p.abrirCidade('gente', { gente: g.id }) }, 'Ficha e trabalho'),
-      el('small', {}, g.sai ? 'Está de trouxa feita. Um presente ganha mais um dia.' : `${trabalhoDe(g)}. Humor: ${humorDe(g.animo).toLowerCase()}.`),
-    );
-  },
+  chave: (c) => `${!!pessoa(c).sai}`,
+  desenhar: (c) => pessoa(c).sai && el('p.de-trouxa', {}, 'Está de trouxa feita. Um presente ganha mais um dia.'),
+  botao: (c) => ({ icone: 'livro', nome: 'Ficha e trabalho', teste: 'ver-ficha', aperta: () => c.p.abrirCidade('gente', { gente: pessoa(c).id }) }),
 });
 
 registrarAcao({
@@ -58,15 +51,10 @@ registrarAcao({
   ordem: 60,
   quando: ({ o, v, amigo }) => amigo && !o.mora && !o.vila && !!v.cidade && !v.cidade.caiu,
   chave: ({ v }) => `${v.cidade.vagas > 0}`,
-  desenhar({ v, p, manda, bravo }) {
-    const porque = bravo ? 'Ele está bravo. Comida ajuda.' : v.cidade.vagas > 0 ? '' : 'Falta uma cama livre na cidade.';
-    return el(
-      '.convite',
-      {},
-      el(`button.fazer${porque ? '.nao' : ''}`, { 'data-foco': 'vem-morar', 'data-teste': 'vem-morar', onclick: porque ? () => p.aviso(porque) : manda({ t: 'convidar' }) }, 'Vem morar aqui'),
-      el('small', {}, porque || `Ele passa a morar em ${v.cidade.nome}.`),
-    );
-  },
+  botao: ({ v, manda, bravo }) => ({
+    icone: 'cama', nome: `Morar em ${v.cidade.nome}`, teste: 'vem-morar', aperta: manda({ t: 'convidar' }),
+    porque: bravo ? 'Ele está bravo. Comida ajuda.' : v.cidade.vagas > 0 ? '' : 'Falta uma cama livre na cidade.',
+  }),
 });
 
 registrarAcao({
@@ -74,7 +62,9 @@ registrarAcao({
   ordem: 62,
   quando: ({ o, v }) => o.humor === 'guerreiro' && !o.mora && !o.vila && !o.dono && !!v.cidade && !v.cidade.caiu,
   chave: ({ v }) => `${v.cidade.vagas > 0}`,
-  desenhar({ eu, v, p, manda }) {
+  botao: () => ({ icone: 'lanca', nome: 'Contratar', teste: 'contratar', painel: true }),
+  desenhar({ eu, v, p, manda, estado }) {
+    if (estado.painel !== 'contratar') return null;
     const semCama = v.cidade.vagas < 1;
     const opcao = (com, n, texto) => {
       const falta = semCama ? 'Falta uma cama livre na cidade.' : quantoTem(eu, com) >= n ? '' : 'Falta com que pagar.';
@@ -82,7 +72,7 @@ registrarAcao({
     };
     return el(
       '.cobranca',
-      { 'data-teste': 'contratar' },
+      { 'data-teste': 'contrato' },
       el('h3', {}, 'Contratar para defender a cidade'),
       el('.saidas', {}, opcao('nivel', CONTRATO.nivel, `Dar ${CONTRATO.nivel} níveis`), opcao('couro', CONTRATO.couro, `Dar ${CONTRATO.couro} couros`)),
       el('small', {}, `Luta por ${CONTRATO.dias} dias. Ocupa uma cama e janta como todos.`),

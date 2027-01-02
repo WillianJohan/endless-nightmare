@@ -497,3 +497,16 @@ svg.risco {
     font-size: min(100vw / 64, 100vh / 100);
   }
 }
+/* No computador e na TV as telas não crescem junto com a janela: crescem devagar, e sobra cena em volta. Com mouse e teclado a pessoa está
+   perto, e basta menos; com o controle na mão ela está no sofá, e a letra é maior. A abertura, que é a capa, usa sempre a maior.
+   No toque e na história continua valendo a janela cheia, e em nenhum caso passa dela. */
+@media (min-height: 521px) and (min-aspect-ratio: 1) {
+  :root:has(body:not(.toque) #telas:not([hidden], .historia)) {
+    --passo: 0.55vh;
+    font-size: min(100vw / 112, 100vh / 72, 4.5px + var(--passo));
+  }
+  :root:has(body.controle #telas:not([hidden], .historia)),
+  :root:has(body:not(.toque) #telas.inicio:not([hidden])) {
+    --passo: 0.75vh;
+  }
+}

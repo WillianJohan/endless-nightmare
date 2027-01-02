@@ -81,17 +81,11 @@ registrarAcao({
   nome: 'encomenda',
   ordem: 8,
   quando: (c) => { const g = pessoa(c); return !!g && (g.trabalho ?? g.lida) === 'artesao'; },
-  chave: (c) => `${c.estado.encomenda}|${c.estado.peca}|${JSON.stringify(minhas(c))}|${pessoa(c).rende}|${c.estado.encomenda ? Object.values(temos(c)) : ''}`,
-  desenhar(c) {
-    const { estado } = c;
-    return el(
-      '.cobranca.ferraria',
-      { 'data-teste': 'artesao' },
-      minhas(c).map((e) => pedida(c, e)),
-      el('button.fazer', { 'data-foco': 'encomendar', 'data-teste': 'encomendar', ariaExpanded: String(!!estado.encomenda), onclick: () => void (estado.encomenda = !estado.encomenda) }, estado.encomenda ? 'Fechar encomendas' : 'Encomendar'),
-      estado.encomenda ? catalogo(c) : el('small', {}, 'Roupas, capas, armaduras e mochilas que só um artesão sabe fazer.'),
-    );
-  },
+  chave: (c) => `${c.estado.peca}|${JSON.stringify(minhas(c))}|${pessoa(c).rende}|${c.estado.painel === 'encomenda' ? Object.values(temos(c)) : ''}`,
+  desenhar: (c) =>
+    (c.estado.painel === 'encomenda' || minhas(c).length > 0) &&
+    el('.cobranca.ferraria', { 'data-teste': 'artesao' }, el('h3', {}, 'Encomendas'), minhas(c).map((e) => pedida(c, e)), c.estado.painel === 'encomenda' && catalogo(c)),
+  botao: () => ({ icone: 'bancada', nome: 'Encomendar', foco: 'encomendar', teste: 'encomendar', painel: true }),
 });
 
 const daBolsa = (eu) => eu.bolsa.map((e, k) => [k, e]).filter(([, e]) => e && lugarDe(e.i));
@@ -99,12 +93,12 @@ registrarAcao({
   nome: 'vestir',
   ordem: 37,
   quando: (c) => !!pessoa(c),
-  chave: (c) => `${c.estado.vestir}|${pessoa(c).skin}|${JSON.stringify(pessoa(c).veste ?? '')}`,
+  chave: (c) => `${pessoa(c).skin}|${JSON.stringify(pessoa(c).veste ?? '')}`,
   desenhar(c) {
-    const { eu, estado, manda } = c;
+    if (c.estado.painel !== 'vestir') return null;
+    const { eu, manda } = c;
     const g = pessoa(c);
-    const abre = el('button.fazer', { 'data-foco': 'vestir', 'data-teste': 'vestir', ariaExpanded: String(!!estado.vestir), onclick: () => void (estado.vestir = !estado.vestir) }, estado.vestir ? 'Fechar roupas' : 'Dar roupa');
-    if (!estado.vestir) return el('.convite', {}, abre, el('small', {}, 'Roupa ou mochila da sua bolsa, para ele usar.'));
+    const usa = DE_VESTIR.filter((l) => g.veste?.[l]);
     const coisas = daBolsa(eu);
     return el(
       '.cobranca.provador',
@@ -113,13 +107,15 @@ registrarAcao({
       el(
         'div',
         {},
-        abre,
+        el('h3', {}, 'Da sua bolsa'),
         coisas.length
           ? el('.fila', {}, coisas.map(([k, e]) => espaco(e, { props: { 'data-foco': `vestir:${k}`, 'data-teste': 'dar-roupa', ariaLabel: `Dar ${nomeDe(e.i)}`, onclick: manda({ t: 'vestirMorador', k, i: e.i }) } })))
-          : el('p', {}, 'Não há roupa nem mochila na sua bolsa.'),
-        el('.saidas', {}, DE_VESTIR.filter((l) => g.veste?.[l]).map((l) => el('button.fazer', { 'data-foco': `despir:${l}`, 'data-teste': 'despir', onclick: manda({ t: 'despirMorador', l }) }, imagem(g.veste[l]), 'Pedir de volta'))),
+          : el('p.sem-nada', {}, 'Nenhuma roupa nem mochila.'),
+        usa.length > 0 && el('h3', {}, 'Pedir de volta'),
+        usa.length > 0 && el('.fila', {}, usa.map((l) => espaco(novo(g.veste[l]), { props: { 'data-foco': `despir:${l}`, 'data-teste': 'despir', ariaLabel: `Pedir de volta ${nomeDe(g.veste[l])}`, onclick: manda({ t: 'despirMorador', l }) } }))),
         el('small', {}, 'Armadura protege quem trabalha de soldado. O resto é só aparência.'),
       ),
     );
   },
+  botao: () => ({ icone: 'colete', nome: 'Dar roupa', foco: 'vestir', teste: 'vestir', painel: true }),
 });

@@ -1,0 +1,417 @@
+/* a conversa: em cima quem é e o que diz, no meio o que se troca (só ele rola), e embaixo a fileira de botões */
+.conversa .janela {
+  width: 70rem;
+  gap: 1.4rem;
+}
+:root:has(.veujanela.conversa:not([hidden])) {
+  --cabe: min(100vw / 76, 100vh / 78);
+}
+.topo-conversa {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding-right: 5.6rem;
+}
+.topo-conversa > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.8rem;
+}
+.cara-dele {
+  flex: none;
+  width: 11rem;
+  height: 11rem;
+  background: var(--bolso);
+  border: 0.4rem solid var(--k);
+  border-radius: 50%;
+}
+.nome-dele {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1.4rem;
+}
+.nome-dele h1 {
+  font-size: 4rem;
+}
+.papel-dele {
+  font: 2rem/1.1 Londrina;
+  opacity: 0.75;
+}
+/* a fala é um balão que sai do rosto */
+.conversa .fala {
+  position: relative;
+  justify-self: start;
+  font: 2.3rem/1.15 Patrick, sans-serif;
+  color: #2a1c2e;
+  background: var(--creme);
+  padding: 0.8rem 1.6rem;
+  border: 0.3rem solid var(--k);
+  border-radius: 1.4rem;
+}
+.cara-dele:not([hidden]) + div .fala::before {
+  content: '';
+  position: absolute;
+  left: -0.95rem;
+  top: calc(50% - 0.8rem);
+  width: 1.4rem;
+  height: 1.4rem;
+  rotate: 45deg;
+  background: inherit;
+  border: solid var(--k);
+  border-width: 0 0 0.3rem 0.3rem;
+}
+.conversa .corpo {
+  min-height: 0;
+  padding: 1rem;
+  margin: -0.2rem -1rem 0;
+}
+/* as saídas de uma cilada, do mesmo tamanho: duas a duas */
+.cobranca[data-teste='cobranca'] .saidas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.conversa .corpo h3 {
+  margin-bottom: 0.9rem;
+}
+.conversa .corpo :is(.fila, .saidas) {
+  margin: 0.6rem 0 1.2rem;
+}
+.conversa .corpo > * > :last-child {
+  margin-bottom: 0;
+}
+.sem-nada {
+  opacity: 0.75;
+}
+.de-trouxa {
+  padding: 0.6rem 1.4rem;
+  background: var(--escolha);
+  border-radius: 1rem;
+}
+.pe-conversa {
+  flex: none;
+  padding-top: 1.4rem;
+  border-top: 0.3rem dashed var(--ponto);
+}
+.acoes-dele {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.acao-dele {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  place-items: center;
+  gap: 0.4rem;
+  min-height: 9.6rem;
+  padding: 0.8rem 0.6rem;
+  font: 2.1rem/1 Londrina;
+  text-align: center;
+  background: var(--bolso);
+  border: 0.4rem solid var(--k);
+  border-radius: 1.5rem 1.3rem 1.6rem 1.2rem;
+  box-shadow: inset 0 -0.4rem 0 #0000001f;
+}
+.acao-dele .ic {
+  width: 4.4rem;
+  height: 4.4rem;
+}
+/* um ou dois botões ficam baixos, com o desenho ao lado do nome */
+.acoes-dele:not(:has(> :nth-child(3))) {
+  grid-auto-columns: minmax(0, 24rem);
+}
+.acoes-dele:not(:has(> :nth-child(3))) .acao-dele {
+  grid-template: none / auto auto;
+  justify-content: center;
+  min-height: 5.8rem;
+}
+.acao-dele:hover,
+.acao-dele[aria-expanded='true'] {
+  background: var(--escolha);
+}
+.acao-dele.nao :is(.ic, span) {
+  opacity: 0.45;
+}
+.acao-dele.nao .ic {
+  filter: grayscale(1);
+}
+.porque {
+  display: grid;
+  margin-top: 0.8rem;
+  font-size: 1.9rem;
+  line-height: 1.15;
+}
+.trocas {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 0.6rem;
+}
+.troca {
+  display: grid;
+  grid-template-columns: 1fr 3rem 1fr;
+  align-items: center;
+  column-gap: 0.8rem;
+  padding: 0.5rem 1rem;
+  font: 2.1rem Londrina;
+  color: var(--texto);
+  border: 0.3rem solid var(--k);
+  border-radius: 1.4rem;
+}
+.troca .lado-troca {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+  line-height: 1;
+}
+.troca .ic {
+  flex: none;
+  width: 4.4rem;
+  height: 4.4rem;
+}
+/* a ponta é desenhada: nem toda fonte tem o sinal de seta */
+.troca .vira {
+  width: 0;
+  height: 0;
+  justify-self: center;
+  border-left: 1.8rem solid var(--k);
+  border-block: 1.1rem solid transparent;
+}
+.troca small {
+  grid-column: 1 / -1;
+  font-size: 1.7rem;
+  opacity: 0.8;
+}
+/* na conversa cada troca é uma linha: o que se dá, o que se recebe e quanto há */
+.conversa .troca {
+  grid-template-columns: 1fr 2rem 1fr 15rem;
+  background: var(--bolso);
+}
+.conversa .troca:hover {
+  background: var(--escolha);
+}
+.conversa .troca small {
+  grid-column: auto;
+  text-align: right;
+  line-height: 1.1;
+}
+.troca.nao .ic {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+/* na feira dos duendes, o que roubaram da própria pessoa */
+.troca.sua {
+  border-color: var(--ponto);
+  outline: 0.3rem dashed var(--ponto);
+  outline-offset: 0.3rem;
+}
+.troca.sua small {
+  opacity: 1;
+}
+.comida {
+  position: relative;
+  width: 6.4rem;
+  height: 6.4rem;
+  display: grid;
+  place-items: center;
+  background: var(--bolso);
+  border: 0.4rem solid var(--k);
+  border-radius: 1.5rem 1.3rem 1.6rem 1.2rem;
+}
+.comida .ic {
+  width: 4.8rem;
+  height: 4.8rem;
+}
+.comida:hover {
+  background: var(--escolha);
+}
+.comida b {
+  position: absolute;
+  right: 0.2rem;
+  bottom: -0.4rem;
+  font: 2.3rem Londrina;
+  color: var(--creme);
+  -webkit-text-stroke: 0.5rem var(--k);
+  paint-order: stroke;
+}
+.saidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.6rem 0 0.8rem;
+}
+.saidas .fazer {
+  gap: 0.6rem;
+}
+.saidas .fazer .ic {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.saidas .fazer.nao {
+  filter: grayscale(0.8);
+  opacity: 0.6;
+}
+.cobranca small {
+  display: block;
+  font: 1.9rem Londrina;
+}
+/* a ferraria: o que se vai deixar com o ferreiro fica marcado */
+.ferraria p {
+  margin: 0.6rem 0 0;
+}
+.ferraria .s.on {
+  outline: 0.4rem solid var(--ponto);
+}
+/* o que se encomenda ao artesão, e a prova da roupa que se dá a um morador */
+.encomenda {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+.encomenda .ic {
+  width: 4.4rem;
+  height: 4.4rem;
+}
+.vitrine-dele {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 0.8rem 2.4rem;
+}
+.conversa .catalogo {
+  gap: 0.8rem;
+}
+.conversa .catalogo .s {
+  width: 5.5rem;
+  height: 5.5rem;
+}
+.catalogo {
+  align-content: start;
+}
+.catalogo .uso {
+  display: none;
+}
+.catalogo .s.nao .ic {
+  opacity: 0.45;
+}
+.materiais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin-top: 0.6rem;
+}
+.materiais span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.materiais .ic {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.materiais .falta {
+  color: var(--vermelho);
+}
+.provador {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 1rem;
+}
+.provador .de-corpo {
+  width: 13rem;
+}
+.provador .fila {
+  margin-top: 0.8rem;
+}
+/* celular deitado: as trocas de um lado, a comida e o convite do outro */
+@media (max-height: 520px) {
+  .conversa .janela {
+    width: 100rem;
+    gap: 0.8rem;
+  }
+  .conversa .janela .corpo {
+    grid-template-columns: 1.35fr 1fr;
+    align-content: start;
+    column-gap: 3rem;
+  }
+  .conversa .corpo > :is(.cobranca, .de-trouxa, :only-child) {
+    grid-column: 1 / -1;
+  }
+  .conversa .corpo > div:has(.trocas) {
+    grid-row: span 3;
+  }
+  .vitrine-dele {
+    grid-template-columns: 1.5fr 1fr;
+  }
+  .conversa .catalogo {
+    gap: 0.6rem;
+  }
+  .conversa .corpo :is(.fila, .saidas) {
+    margin: 0.3rem 0 0.4rem;
+  }
+  .conversa .corpo h3 {
+    margin-bottom: 0.5rem;
+  }
+  .cara-dele {
+    width: 7rem;
+    height: 7rem;
+  }
+  .topo-conversa > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 2rem;
+  }
+  .conversa .troca {
+    grid-template-columns: 1fr 2rem 1fr 12rem;
+  }
+  .pe-conversa {
+    padding-top: 0.8rem;
+  }
+  .acao-dele {
+    grid-template: none / auto auto;
+    justify-content: center;
+    min-height: max(5.4rem, 42px);
+    padding: 0.4rem 0.8rem;
+  }
+  .acao-dele .ic {
+    width: 3.6rem;
+    height: 3.6rem;
+  }
+  .porque {
+    margin-top: 0.4rem;
+  }
+  :root:has(.veujanela.conversa:not([hidden])) {
+    --cabe: min(100vw / 106, 100vh / 54);
+  }
+}
+.baloes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.balao {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  width: max-content;
+  max-width: 30rem;
+  transform: translate(-50%, -100%);
+  padding: 0.4rem 1.2rem;
+  text-align: center;
+  font: max(2.2rem, 14px) / 1.1 Patrick, sans-serif;
+  color: var(--texto);
+  background: var(--papel);
+  border: 0.3rem solid var(--k);
+  border-radius: 1.4rem;
+}
+.balao.ameaca {
+  color: #fff2e8;
+  background: #6d1830;
+}

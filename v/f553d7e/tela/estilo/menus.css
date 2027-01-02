@@ -737,6 +737,12 @@ body:not(.controle) .tecladotela .glifo {
     min-height: 5.6rem;
   }
 }
+/* na tela grande a lista rola em vez de ir de cima a baixo da janela */
+@media (min-height: 521px) and (min-aspect-ratio: 1) {
+  body:not(.toque) #telas > .ajustes {
+    max-height: min(100%, 72rem);
+  }
+}
 /* em pé: o menu embaixo e a fogueira em cima */
 @media (max-aspect-ratio: 1) {
   #telas.inicio {
