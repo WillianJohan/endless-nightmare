@@ -433,8 +433,8 @@ export class Pintor {
     }
   }
   // um ponto na tela para o sombreador saber o que tampa quem joga
-  foco(x, z) {
-    this.quem = { x, z };
+  foco(x, z, sobe = 0) {
+    this.quem = { x, z: z + sobe * ANDAR }; // construindo noutro andar, o que some é o que tampa de lá
     const c = this.J.camera;
     const alto = alturaEm(this.J.terreno, x, z);
     const [nx, ny] = c.naTela(x, chaoDe(z), alto + 0.75);

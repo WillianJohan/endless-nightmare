@@ -54,6 +54,7 @@ export class Andares {
   }
   limpar() {
     this.visto = null;
+    this.laje = 0; // o andar em que se constrói de outro: nele todo telhado é piso
     this.pisos = new Set(); // quadrados de telhado que são piso
     this.cobertas = new Set(); // quadrados do térreo com telhado ou chão em cima
     this.altas = new Set(); // quadrados dos andares de cima com parede do lado ou móvel
@@ -61,7 +62,7 @@ export class Andares {
     this.casas = new Map(); // quadrado do térreo -> { celas, some: quanto cada andar já sumiu }
   }
   #contar(t) {
-    const chave = `${t.obras}|${t.tetos?.size}|${t.pisos?.size}|${t.beiras?.size}`;
+    const chave = `${t.obras}|${t.tetos?.size}|${t.pisos?.size}|${t.beiras?.size}|${this.laje}`;
     if (chave === this.visto) return;
     this.visto = chave;
     this.pisos.clear();
@@ -69,7 +70,7 @@ export class Andares {
     this.casas = new Map();
     this.lista = [];
     if (!t.tetos) return;
-    for (const celas of grupos(new Set(t.tetos.keys()))) if (ehPiso(t, celas)) for (const c of celas) this.pisos.add(String(c));
+    for (const celas of grupos(new Set(t.tetos.keys()))) if (andarDe(celas[0][1]) === this.laje - 1 || ehPiso(t, celas)) for (const c of celas) this.pisos.add(String(c));
     // a planta da casa vista do térreo: o que tem telhado, ou chão construído em cima
     const planta = new Set();
     for (const camada of [t.tetos, t.pisos])
@@ -101,7 +102,9 @@ export class Andares {
     this.lista = [...new Set(this.casas.values())];
   }
   // `obra`: com uma peça na mão, o que está em cima não some de todo para quem está fora
-  passo(t, quem, camera, dt, obra = false) {
+  // `sobe`: quantos andares o da obra (`quem` já está nele) fica acima de quem joga
+  passo(t, quem, camera, dt, obra = false, sobe = 0) {
+    this.laje = sobe ? andarDe(quem.z) : 0;
     this.#contar(t);
     const n = andarDe(quem.z);
     const [qx, qz] = [quem.x, chaoDe(quem.z)];
@@ -119,10 +122,12 @@ export class Andares {
           const pe = (m - n) * ALTO - d * seno; // onde o piso dele fica na tela, a partir do pé da pessoa
           return d > -0.5 && Math.abs(dx * R.x + dz * R.z) < 1.1 && pe < 1.7 && pe + ALTO + 0.6 > 0.2;
         }));
-        const quer = !some ? 0 : obra && casa !== minha ? 0.6 : 1;
+        const quer = !some ? 0 : sobe < 0 ? 0.75 : obra && casa !== minha ? 0.6 : 1;
         casa.some[m] = casa.some[m] < quer ? Math.min(quer, casa.some[m] + dt / DURA) : Math.max(quer, casa.some[m] - dt / DURA);
       }
-      for (let m = 1; m <= n; m++) casa.some[m] = Math.max(0, casa.some[m] - dt / DURA);
+      // construindo cá de baixo, o piso de cima da própria pessoa deixa ver por onde ela anda
+      const fica = sobe > 0 && casa === minha ? 0.35 : 0;
+      for (let m = 1; m <= n; m++) casa.some[m] = casa.some[m] < fica ? Math.min(fica, casa.some[m] + dt / DURA) : Math.max(fica, casa.some[m] - dt / DURA);
     }
   }
   // de 0 a 1, quanto já sumiu o que está neste ponto

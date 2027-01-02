@@ -191,6 +191,25 @@
   padding: 0.4rem 1.6rem;
   font: 2.4rem Londrina;
 }
+.obra .cabeca {
+  display: flex;
+  align-items: stretch;
+  gap: 0.8rem;
+}
+/* em que andar se constrói; tocar troca */
+.obra .andar-obra {
+  padding: 0.4rem 1.6rem;
+  font: 2.4rem Londrina;
+  white-space: nowrap;
+  color: var(--creme);
+  background: var(--couro);
+  border: 0.4rem solid var(--k);
+  border-radius: 1.6rem;
+}
+.obra .andar-obra.alto {
+  color: var(--texto);
+  background: var(--escolha);
+}
 .obra .peca .ic {
   width: 3.8rem;
   height: 3.8rem;
@@ -343,6 +362,18 @@
     height: var(--d);
     right: calc(max(14px, env(safe-area-inset-right)) + 38px + var(--x) - var(--d) / 2);
     bottom: calc(max(14px, env(safe-area-inset-bottom)) + 38px + var(--y) - var(--d) / 2);
+  }
+  /* em cima do virar e do desmontar, no canto do polegar */
+  .toque .obra .andar-obra {
+    position: absolute;
+    right: calc(max(14px, env(safe-area-inset-right)) + 9px);
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 38px + 86px + 29px + 12px);
+    min-width: 92px;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 19px;
+    border-width: 3px;
+    border-radius: 12px;
   }
   .toque .obra .certo {
     --d: 76px;

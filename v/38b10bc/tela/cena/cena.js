@@ -348,8 +348,8 @@ export class Cena {
   }
 
   // ---- o quadro
-  // `grade`: o chão quadriculado de quem está no modo construção
-  atualizar(vista, dt, obra, grade = !!obra) {
+  // `grade`: o chão quadriculado de quem está no modo construção; `sobe`: quantos andares acima de quem joga se constrói
+  atualizar(vista, dt, obra, grade = !!obra, sobe = 0) {
     if (vista.terreno && vista.terreno !== this.terreno) this.trocarMundo(vista.terreno);
     const eu = vista.eu;
     this.eu = eu.id;
@@ -386,8 +386,9 @@ export class Cena {
     this.#hora(vista.tempo, vista.vira ?? eu, dt);
     const terreno = this.terreno;
     const recem = this.novo;
-    this.andares.passo(terreno, quem, this.camera, recem ? 1 : dt, grade);
-    this.mundo.atualizar(terreno, a.x, a.z, this.origem, this.novo, this.andares.pisos, this.camera.alcancePedido);
+    const olho = sobe ? { x: quem.x, z: quem.z + sobe * ANDAR } : quem; // o que some é por quem está no andar da obra
+    this.andares.passo(terreno, olho, this.camera, recem ? 1 : dt, grade, sobe);
+    this.mundo.atualizar(terreno, a.x, a.z, this.origem, this.novo, this.andares.pisos, this.camera.alcancePedido, this.andares.laje);
     this.camera.segurar(this.mundo.montou(terreno, dt) ? 0 : PERTO);
     this.mundo.mostrar(this.camera);
 
@@ -436,8 +437,8 @@ export class Cena {
     marcarAlvo(this, alvo);
     marcarAreas(this, obra, terreno.cidade);
     this.obraLiga = obra && LIGA.has(obra.tipo) && obra.cabe ? obra : null; // as cercas em volta já mostram a ligação
-    this.interior.passo(terreno, quem, !!obra || !!estado.reforma, d);
-    desenharParados(this.pintor, itens, vista.tempo, alvo, d, obra?.move, grade ? this.andar : 0);
+    this.interior.passo(terreno, olho, !!obra || !!estado.reforma, d);
+    desenharParados(this.pintor, itens, vista.tempo, alvo, d, obra?.move, grade ? this.andar + sobe : 0);
     desenharObra(this, obra);
     this.bichos.desenhar(this.pintor);
     let meu = null;
@@ -453,7 +454,7 @@ export class Cena {
     this.gente.rastros(this.pintor);
     desenharTiros(this, vista);
     desenharBolinhas(this, vista);
-    this.pintor.foco(meu?.x ?? eu.x, meu?.z ?? eu.z);
+    this.pintor.foco(meu?.x ?? eu.x, meu?.z ?? eu.z, sobe);
 
     const copas = perto.filter((o) => o.copa);
     this.ambiente.passo(this, d, vivas.filter((l) => l.fogo), copas, perto.filter((o) => o.esporo));

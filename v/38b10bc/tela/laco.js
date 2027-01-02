@@ -1,6 +1,7 @@
 // O laço de cada quadro: andar, atacar, usar, simular, desenhar e salvar de tempos em tempos.
 import { GENTE } from '../nucleo/dados/regras.js';
 import { velocidade } from '../nucleo/passo.js';
+import { andarDaObra, sobeDaObra } from './andarDaObra.js';
 import { alturaNaEscada, lajeDe, noAlto, trocarDeAndar } from '../nucleo/andares.js';
 import { PECAS } from '../nucleo/dados/itens.js';
 import { distPeca } from '../nucleo/terreno.js';
@@ -181,7 +182,7 @@ function umQuadro(agora) {
     missoes: p.missoes, // as da sala e a relação com as facções
   };
   const { alvo, obra } = estado;
-  cena.atualizar(v, dt, obra, !!estado.reforma);
+  cena.atualizar(v, dt, obra, !!estado.reforma, sobeDaObra());
   mostrarPlacas(p.terreno, cena, eu, v.cidade);
   mostrarFogos(eu.morto ? [] : fogosAcabando(p.terreno, p.tempo, eu.x, eu.z), cena, obra ? null : alvo, controles.toque, eu);
   painel.atualizar(v, {
@@ -190,6 +191,7 @@ function umQuadro(agora) {
     segurando: segurando(),
     obra,
     reforma: estado.reforma,
+    andar: andarDaObra(),
     ordem: dizerOrdem(),
     dist: (q) => distPeca(q, corpo.x, corpo.z),
     objetivos: objetivos(v, agora, { chave: painel.mapa.explorado.chave, esconde: prefs.get('trilha') === false }),

@@ -10,7 +10,7 @@
 //           rodaDesce rodaSobe · usarItem · barra(±1) · virarBarra · espaco(k) · livro · mapa · bolsa · nivel · menu
 //   jogo    inclinar (a câmera, em três degraus)
 //   jogo    reforma (entra e sai do modo construção; o contexto passa a ser 'obra')
-//   obra    desmontar · nova(k ou tipo) · outra(±1, na aba aberta) · abaObra(nome) · virarAba(±1), só no modo construção
+//   obra    desmontar · nova(k ou tipo) · outra(±1, na aba aberta) · abaObra(nome) · virarAba(±1) · trocarAndar, só no modo construção
 //   obra    por · cancelar · girar (a peça) · ajuste([dx, dy])
 //   janela  mover([dx, dy]) · rolar2([dx, dy]) · confirmar · voltar · usarSlot · largarSlot · abaAnterior · abaProxima
 //   mapa    confirmar (marca no meio da tela) · tirarMarca · simbolo(k) · zoomMapa(k) · rolar2 · voltar · abaAnterior · abaProxima

@@ -13,7 +13,9 @@ import { beirasDe, aCobrir, celasDo, chaveBeira, custoDe, telhadoDe } from '../n
 import { construiu } from './recentes.js';
 import * as som from './som.js';
 import { MONTADA, DIRS, LIGA } from './cena/cercas.js';
+import { andarPeca } from './passo.js';
 import { ladoSozinho, proximoLado, temLado } from './lados.js';
+import { andarDaObra, deOndeSeConstroi, escolheuAndar, noAndarDaObra, sobeDaObra } from './andarDaObra.js';
 import { app, estado } from './estado.js';
 
 const UMA = { bancada: 'uma bancada', fornalha: 'uma fornalha', bigorna: 'uma bigorna' };
@@ -45,7 +47,7 @@ const EMPECILHOS = {
   agua: ['tem água aqui', 'Tem água aqui. Ponha chão antes: está na aba Construção do livro.'],
   peca: ['já tem algo aqui', 'Já tem uma construção aqui.'],
   coberto: ['já está coberto', 'Aqui já tem telhado.'],
-  alto: ['a casa não sobe mais', 'A casa vai só até o segundo andar. Em cima dele, só o telhado.'],
+  alto: ['a casa não sobe mais', 'A casa vai só até o 1º andar. Em cima dele, só o telhado.'],
   emCima: ['tem algo no andar de cima', 'A escada sai no andar de cima. Tire antes o móvel que está ali.'],
   material: ['falta material', 'Falta material para cobrir o cômodo inteiro.'],
   golemPerto: ['já há um golem por perto', 'Já há um golem guardando este lugar. O próximo só a 30 blocos dele.'],
@@ -87,6 +89,7 @@ export function pontoDaObra(px, py) {
     return { x: p.x + folga[0], z: p.z + folga[1] };
   };
   if (camadaDe(estado.corpo.z) === 'caverna') return em(0);
+  if (escolheuAndar()) return em(sobeDaObra());
   const acima = em(1);
   if (vaiNoPisoDeCima(estado.obra) && pisoAVista(acima.x, acima.z)) return acima;
   // a parede de cima, pega cá de baixo, anda no andar dela
@@ -96,7 +99,7 @@ export function pontoDaObra(px, py) {
 // no andar de cima o chão começa colado em quem está lá: o primeiro quadrado sem chão na direção do olhar, ou null
 function semChaoAdiante(tipo) {
   const { corpo, partida } = estado;
-  if (!(PECAS[tipo].piso || PECAS[tipo].teto) || !noAlto(corpo.z)) return null;
+  if (!(PECAS[tipo].piso || PECAS[tipo].teto) || !noAlto(corpo.z) || andarDaObra() !== camadaDe(corpo.z)) return null;
   for (let d = 0.5; d < 4.5; d += 0.5) {
     const [x, z] = [Math.floor(corpo.x + Math.cos(corpo.a) * d), Math.floor(corpo.z + Math.sin(corpo.a) * d)];
     if (!temChao(partida.terreno, x, z)) return { x: x + 0.5, z: z + 0.5 };
@@ -188,7 +191,7 @@ export function construir(o) {
   }
   const d = PECAS[o];
   estado.obra = {
-    ajuste: [0, 0], // o quanto o direcional afastou a peça, na tela
+    alvo: null, // depois da primeira setinha: o canto { x, z, g } em que a peça está
     tipo: o,
     falta: oQueFalta([o])[o] ?? null,
     v: false,
@@ -270,12 +273,14 @@ function adiante(x, z) {
 const SOBE = [[0, -1], [-1, 0], [0, 1], [1, 0]];
 function apontarEscada(dx, dz) {
   const o = estado.obra;
-  if (!PECAS[o.tipo].sobe || o.virou || o.move) return;
+  if (!PECAS[o.tipo].sobe) return;
+  if (o.alvo) o.g ??= o.alvo.g; // levada pelas setinhas, só vira quando a pessoa gira
+  if (o.virou || o.move || o.alvo) return;
   const { terreno, tempo } = estado.partida;
   const rumos = [0, 1, 2, 3].sort((a, b) => SOBE[b][0] * dx + SOBE[b][1] * dz - (SOBE[a][0] * dx + SOBE[a][1] * dz));
   const cabe = (g) => {
     const d = medidas({ tipo: o.tipo, g });
-    return !terreno.empecilho(o.tipo, Math.round(estado.corpo.x + dx - d.w / 2), Math.round(estado.corpo.z + dz - d.h / 2), tempo, g);
+    return !terreno.empecilho(o.tipo, Math.round(estado.corpo.x + dx - d.w / 2), Math.round(deOndeSeConstroi().z + dz - d.h / 2), tempo, g);
   };
   o.g = rumos.find(cabe) ?? rumos[0];
 }
@@ -283,7 +288,29 @@ function apontarEscada(dx, dz) {
 function virarSozinha(mira) {
   const o = estado.obra;
   if (!temLado(o.tipo) || o.virou || (o.move && (PECAS[o.tipo].logica || (o.x === o.move.x && o.z === o.move.z)))) return;
-  o.g = ladoSozinho(estado.partida.terreno, o, mira, estado.corpo);
+  o.g = ladoSozinho(estado.partida.terreno, o, mira, deOndeSeConstroi());
+}
+const alcanceDaObra = () => (estado.reforma ? ALCANCE_OBRA : 5);
+// a distância de quem constrói até a peça da mão, se ela estivesse em (x, z)
+function longeDeMim(x, z) {
+  const { tipo, g } = estado.obra;
+  const de = naAltura(estado.corpo, z);
+  return distPeca({ tipo, g, x, z }, de.x, de.z);
+}
+// setinha do controle ou do teclado: um passo para o lado da tela, a partir de onde a peça aparece
+export function ajustarObra(k) {
+  const o = estado.obra;
+  const de = { x: o.x, z: o.emCima ? o.z - ANDAR : o.z }; // a parede empilhada anda pela linha de baixo
+  o.alvo = { ...andarPeca(de, k, app.cena.angulo, longeDeMim, alcanceDaObra()), g: o.g };
+  mirarObra();
+}
+// o ponto da mira que deixa a peça no canto escolhido pelas setinhas
+function pontoDoAlvo() {
+  const o = estado.obra;
+  const { x, z } = o.alvo;
+  if (PECAS[o.tipo].beira) return (o.trava ?? o.alvo.g) ? { x: x + 0.05, z: z + 0.5 } : { x: x + 0.5, z: z + 0.05 };
+  const { w, h } = medidas({ tipo: o.tipo, g: o.g ?? (PECAS[o.tipo].sobe ? o.alvo.g : undefined) });
+  return { x: x + w / 2, z: z + h / 2 };
 }
 export function mirarObra() {
   mirar();
@@ -294,30 +321,33 @@ export function mirarObra() {
   o.motivo = `${PECAS[o.tipo].nome}: ${o.falta.texto}.`;
 }
 function mirar() {
-  const { cena, controles } = app;
+  const { controles } = app;
   const d = medidas(estado.obra);
+  const alcance = alcanceDaObra();
   const { fixa } = estado.obra;
+  // o dedo e o mouse mandam na peça; e quem anda para longe dela a tem de volta à sua frente
+  const { alvo } = estado.obra;
+  const fugiu = !!alvo && longeDeMim(alvo.x, alvo.z) > alcance + 1;
+  if (controles.modo === 'toque' || controles.peloMouse || (fugiu && !fixa)) estado.obra.alvo = null;
   let m;
   if (controles.modo === 'toque') m = estado.obra.mira ?? estado.corpo;
   else if (controles.peloMouse) m = pontoDaObra(controles.mouse.x, controles.mouse.y);
+  else if (estado.obra.alvo) m = pontoDoAlvo();
   else {
-    // no controle e só no teclado, a peça vai na frente da pessoa e o direcional ajusta
-    const [ax, ay] = estado.obra.ajuste;
-    const t = cena.angulo;
+    // no controle e só no teclado, a peça vai na frente da pessoa até a primeira setinha
     // a que já estava de pé sai de onde está
-    const de = fixa ?? semChaoAdiante(estado.obra.tipo) ?? {
+    m = fixa ?? semChaoAdiante(estado.obra.tipo) ?? {
       x: estado.corpo.x + Math.cos(estado.corpo.a) * (1 + d.w / 2),
       z: estado.corpo.z + Math.sin(estado.corpo.a) * (1 + d.h / 2),
     };
-    m = { x: de.x + ax * Math.cos(t) + ay * Math.sin(t), z: de.z - ax * Math.sin(t) + ay * Math.cos(t) };
   }
+  m = noAndarDaObra(m);
   const aqui = naAltura(estado.corpo, m.z); // quem constrói, na altura do que aponta
   let dx = m.x - aqui.x;
   let dz = m.z - aqui.z;
   const q = Math.hypot(dx, dz);
-  const alcance = estado.reforma ? ALCANCE_OBRA : 5;
   const max = alcance - 1 + Math.max(d.w, d.h) / 2;
-  if (q > max) {
+  if (q > max && (!estado.obra.alvo || fugiu)) {
     dx *= max / q;
     dz *= max / q;
   }
@@ -326,11 +356,12 @@ function mirar() {
   estado.obra.x = Math.round(estado.corpo.x + dx - d.w / 2);
   estado.obra.z = Math.round(aqui.z + dz - d.h / 2);
   if (PECAS[estado.obra.tipo].beira) {
-    const [x, z, g] = beirada({ x: aqui.x + dx, z: aqui.z + dz }, estado.obra.trava);
+    const [x, z, g] = beirada({ x: aqui.x + dx, z: aqui.z + dz }, estado.obra.trava ?? estado.obra.alvo?.g);
     Object.assign(estado.obra, { x, z, g });
     empilhar();
     Object.assign(d, medidas(estado.obra));
   }
+  if (estado.obra.alvo) estado.obra.alvo.g = estado.obra.g;
   virarSozinha({ x: aqui.x + dx, z: aqui.z + dz });
   const dentro = (j) =>
     j.x > estado.obra.x - 0.25 && j.x < estado.obra.x + d.w + 0.25 && j.z > estado.obra.z - 0.25 && j.z < estado.obra.z + d.h + 0.25;

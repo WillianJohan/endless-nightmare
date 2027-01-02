@@ -85,7 +85,7 @@ const RECUSAS = {
   daVila: 'Isto é da vila. Deixe no lugar.',
   vilaFechada: 'A vila está fechada para você. Pague o estrago a um guarda.',
   genteEmCima: 'Tem gente lá em cima, e só há esta escada.',
-  escadaSemSubida: 'Daqui a escada não sobe: a casa vai só até o segundo andar.',
+  escadaSemSubida: 'Daqui a escada não sobe: a casa vai só até o 1º andar.',
   descidaFixa: 'A descida não muda de lugar. Desmonte e abra outra.',
   saidaFica: 'Esta é a saída daqui: ela fica.',
   semFundo: 'Não há onde abrir embaixo daqui. Tente uns passos para o lado.',

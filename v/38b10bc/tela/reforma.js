@@ -4,7 +4,7 @@ import { PECAS } from '../nucleo/dados/itens.js';
 import { ALCANCE_OBRA } from '../nucleo/dados/regras.js';
 import { pecasPerto } from '../nucleo/comandos.js';
 import { distPeca, medidas } from '../nucleo/terreno.js';
-import { ANDAR, camadaDe, naAltura, noAlto } from '../nucleo/andares.js';
+import { ANDAR, camadaDe, naAltura, noAlto, noTerreo } from '../nucleo/andares.js';
 import { ALTO } from './cena/andares.js';
 import { MONTADA } from './cena/cercas.js';
 import { proximoLado, temLado } from './lados.js';
@@ -13,6 +13,7 @@ import { TODAS_AS_PECAS, abaDe, abasAbertas, pecasDaAba, vizinha } from './inter
 import { recentes } from './recentes.js';
 import { alturaDaParede } from './cena/paredes.js';
 import * as som from './som.js';
+import { deOndeSeConstroi, escolheuAndar, trocarAndar } from './andarDaObra.js';
 import { app, estado } from './estado.js';
 
 const MEXEU = 10; // pixels: menos que isto foi um toque, e a peça continua na mão até o próximo
@@ -55,11 +56,12 @@ export function construirDoLivro(tipo) {
 // a construção desenhada no ponto da tela: o desenho é em pé, então vale a caixa dele, e a mais perto da câmera ganha
 function pecaNaTela(x, y) {
   const { cena } = app;
-  const { corpo, partida } = estado;
+  const { partida } = estado;
+  const corpo = deOndeSeConstroi(); // com o andar escolhido, só se pega o que é dele
   let melhor = null;
   let base = -Infinity;
   // a parede posta em cima de outra e o móvel no piso de cima também se pegam cá de baixo, se dá para vê-los
-  const emCima = noAlto(corpo.z + ANDAR) ? pecasPerto(partida.terreno, { x: corpo.x, z: corpo.z + ANDAR }, ALCANCE_OBRA) : [];
+  const emCima = !escolheuAndar() && noAlto(corpo.z + ANDAR) ? pecasPerto(partida.terreno, { x: corpo.x, z: corpo.z + ANDAR }, ALCANCE_OBRA) : [];
   const altas = emCima.filter((p) => (PECAS[p.tipo].beira ? cena.andares.some(p.x, p.z) < 1 : vaiNoPisoDeCima(p) && pisoAVista(p.x + 0.5, p.z + 0.5)));
   const umAndar = cena.naTela(corpo.x, corpo.z).y - cena.naTela(corpo.x, corpo.z, ALTO).y;
   for (const p of [...pecasPerto(partida.terreno, corpo, ALCANCE_OBRA), ...altas]) {
@@ -83,7 +85,8 @@ function pecaNaTela(x, y) {
 }
 // sem ponteiro, vale a que está à frente
 function pecaAFrente() {
-  const { corpo, partida } = estado;
+  const { partida } = estado;
+  const corpo = deOndeSeConstroi();
   let melhor = null;
   let nota = Infinity;
   for (const p of pecasPerto(partida.terreno, corpo, 5)) {
@@ -123,7 +126,7 @@ function pegar(p, ponto) {
   const { w, h } = medidas(p);
   const centro = { x: p.x + w / 2, z: p.z + h / 2 };
   estado.obra = {
-    ajuste: [0, 0],
+    alvo: null,
     tipo: p.tipo,
     cor: p.cor,
     v: !!p.v,
@@ -147,7 +150,7 @@ export function pegarNaTela(x, y) {
     return false;
   }
   estado.reforma.inicio = [x, y];
-  pegar(p, app.cena.noChao(x, y, noAlto(p.z) && camadaDe(p.z) > camadaDe(estado.corpo.z) ? 1 : 0));
+  pegar(p, app.cena.noChao(x, y, camadaDe(p.z) === 'caverna' ? 0 : camadaDe(p.z) - camadaDe(estado.corpo.z)));
   return true;
 }
 // o ponteiro subiu: se arrastou, põe; se foi só um toque, a peça segue na mão
@@ -181,6 +184,17 @@ export function agirNaReforma(acao, k) {
     if (distPeca(p, de.x, de.z) > 1.7) return app.painel.aviso('Chegue mais perto para desmontar.');
     construir(null);
     estado.partida.mandar({ t: 'desmontar', id: p.id });
+  } else if (acao === 'trocarAndar') {
+    const o = estado.obra;
+    const antes = o && { x: o.x, z: noTerreo(o.z), g: o.g };
+    if (!trocarAndar()) return app.painel.aviso('Aqui embaixo não há outro andar.');
+    som.tocar('toque');
+    if (!o) return;
+    mirarObra();
+    // só a altura muda: se a mira sozinha escolheria outro quadrado, a peça se prende ao de antes, como pelas setinhas
+    if (app.controles.modo === 'toque' || app.controles.peloMouse || (o.x === antes.x && noTerreo(o.z) === antes.z && o.g === antes.g)) return;
+    o.alvo = antes;
+    mirarObra();
   } else if (acao === 'nova') {
     const tipo = typeof k === 'number' ? r.lista[k] : k; // o número do teclado, ou a peça tocada
     r.doLivro = false;

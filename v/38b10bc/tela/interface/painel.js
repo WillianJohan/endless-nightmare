@@ -1,4 +1,5 @@
 // O que fica por cima do jogo. Cada parte mora no seu arquivo; aqui se junta tudo, a cada quadro.
+import { nomeDoAndar } from '../andarDaObra.js';
 import { GENTE } from '../../nucleo/dados/regras.js';
 import { el, imagem, icone, nomeDe } from './base.js';
 import { glifo } from '../entrada/glifos.js';
@@ -90,7 +91,8 @@ export class Painel {
     this.obra = el(
       '.obra',
       { hidden: true },
-      this.obraNome,
+      el('.cabeca', {}, this.obraNome,
+        (this.btAndar = el('button.andar-obra', { 'data-teste': 'andar-obra', hidden: true, tabIndex: -1, onclick: () => aoBotao('trocarAndar') }))),
       el(
         '.teclas',
         {},
@@ -484,7 +486,7 @@ export class Painel {
   }
 
   // ---- a cada quadro
-  atualizar(v, { cena, alvo, segurando, obra, dist, objetivos, travado, carga, magia = 'agulha', parado, reforma, ordem = null }) {
+  atualizar(v, { cena, alvo, segurando, obra, dist, objetivos, travado, carga, magia = 'agulha', parado, reforma, andar = null, ordem = null }) {
     const { eu } = v;
     this.eu = eu;
     this.vista = v;
@@ -555,10 +557,10 @@ export class Painel {
     this.controles.escolhendo = !!ordem;
     this.controles.construindo = !!obra;
     this.controles.reformando = !!reforma;
-    this.#reforma(reforma, obra, alvo, modo, poe);
+    this.#reforma(reforma, obra, alvo, modo, poe, andar);
     if (obra && !obra.move) {
       this.obra.classList.toggle('ruim', !obra.cabe);
-      poe('obra', `${obra.tira?.id}|${obra.cobre?.length}|${obra.tipo}|${modo}|${eu.v}|${obra.cabe}|${obra.porque}|${obra.falta?.texto}|${obra.emCima}|${!!reforma}`, () => {
+      poe('obra', `${obra.tira?.id}|${obra.cobre?.length}|${obra.tipo}|${modo}|${eu.v}|${obra.cabe}|${obra.porque}|${obra.falta?.texto}|${obra.emCima}|${!!reforma}|${andar === null}`, () => {
         const d = PECAS[obra.tipo];
         this.obraNome.replaceChildren(
           imagem(obra.tipo),
@@ -570,7 +572,7 @@ export class Painel {
         this.obraDicas.replaceChildren(
           ...(modo === 'toque'
             ? [el('span', {}, d.teto ? 'Toque onde quer cobrir' : 'Toque onde quer construir')]
-            : [par(modo === 'controle' ? 'usar' : 'por', obra.tira ? 'Tirar' : d.planta ? 'Plantar' : 'Construir'), !d.teto && par('girar', 'Virar'), reforma && par('outra', 'Peça'), reforma && par('abaObra', 'Aba'), par('voltar', 'Cancelar')].filter(Boolean)),
+            : [par(modo === 'controle' ? 'usar' : 'por', obra.tira ? 'Tirar' : d.planta ? 'Plantar' : 'Construir'), !d.teto && par('girar', 'Virar'), reforma && par('outra', 'Peça'), reforma && par('abaObra', 'Aba'), reforma && andar !== null && par('trocarAndar', 'Andar'), par('voltar', 'Cancelar')].filter(Boolean)),
         );
       });
     } else if (obra) {
@@ -618,7 +620,7 @@ export class Painel {
     document.body.classList.toggle('lendo', this.livro.aberto || this.mapa.aberto);
   }
   // o modo construção: o nome do que está na mira ou na mão, o que há para fazer e o que cada botão faz
-  #reforma(r, obra, alvo, modo, poe) {
+  #reforma(r, obra, alvo, modo, poe, andar) {
     this.obra.classList.toggle('reforma', !!r);
     document.body.classList.toggle('reformando', !!r);
     this.btReforma.classList.toggle('on', !!r);
@@ -628,6 +630,13 @@ export class Painel {
       this.visto.reforma = null;
       return;
     }
+    // em que andar se constrói; na caverna não há outro
+    this.btAndar.hidden = andar === null;
+    poe('andar', andar, (n) => {
+      this.btAndar.textContent = nomeDoAndar(n);
+      this.btAndar.ariaLabel = `${nomeDoAndar(n)}: trocar de andar`;
+      this.btAndar.classList.toggle('alto', !!n);
+    });
     const nova = obra && !obra.move ? obra.tipo : null;
     this.faixa.atualizar(r, nova, modo);
     if (nova) {
@@ -635,7 +644,8 @@ export class Painel {
       return;
     }
     const tipo = obra?.tipo ?? alvo?.p?.tipo;
-    poe('reforma', `${tipo}|${!!obra}|${obra?.cabe}|${obra?.porque}|${modo}`, () => {
+    poe('reforma', `${tipo}|${!!obra}|${obra?.cabe}|${obra?.porque}|${modo}|${andar === null}`, () => {
+      const sobe = andar === null ? [] : [['trocarAndar', 'Andar']];
       this.obraNome.replaceChildren(
         ...(tipo ? [imagem(tipo), el('b', {}, nomeDe(tipo))] : [imagem('martelo'), el('b', {}, 'Modo construção')]),
         el('em', { hidden: !obra || obra.cabe }, obra?.porque ?? ''),
@@ -646,8 +656,8 @@ export class Painel {
         ...(modo === 'toque'
           ? [el('span', {}, obra ? 'Arraste e confirme' : 'Escolha uma peça ou arraste uma construção')]
           : obra
-            ? [par(usa, 'Pôr aqui'), par('girar', 'Virar'), par('desmontar', 'Desmontar'), par('voltar', 'Devolver')]
-            : [par(usa, modo === 'controle' ? 'Pegar' : 'Pegar e arrastar'), par('girar', 'Virar'), par('desmontar', 'Desmontar'), par('outra', 'Nova'), par('abaObra', 'Aba'), par('voltar', 'Sair')]),
+            ? [par(usa, 'Pôr aqui'), par('girar', 'Virar'), par('desmontar', 'Desmontar'), ...sobe.map((s) => par(...s)), par('voltar', 'Devolver')]
+            : [par(usa, modo === 'controle' ? 'Pegar' : 'Pegar e arrastar'), par('girar', 'Virar'), par('desmontar', 'Desmontar'), par('outra', 'Nova'), par('abaObra', 'Aba'), ...sobe.map((s) => par(...s)), par('voltar', 'Sair')]),
       );
     });
   }
@@ -730,7 +740,7 @@ export class Painel {
   // o que já está em cima do jogo e não pode cobrir uma seta
   #tapados() {
     const sobre = '.quem-sou, .corpo-barra > *, .cinto .nivel, .minimapa, .barrinha.linha span, .relogio, .relogio small, .topo, .objetivos li, .avisos p, .pegos p, .cinto, .cinto .sobra small, .botoes .acao, '
-      + '.obra > *, .alvo, .dica';
+      + '.obra > *, .obra .cabeca > *, .alvo, .dica';
     return [...this.raiz.querySelectorAll(sobre)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
   }
   #nomes(v, cena) {

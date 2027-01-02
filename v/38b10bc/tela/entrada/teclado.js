@@ -1,7 +1,7 @@
 // Teclado e mouse; dá para jogar só com o teclado. A mão esquerda anda (WASD), usa (E) e dá o dash (espaço ou Shift; segurar
 // corre). A direita luta: J golpeia e segurado carrega, K solta o especial da arma e, segurado, carrega ele por inteiro, L ou F a magia, e O passa para a próxima. P troca o especial da arma. Q segurado abre a roda e a direção
 // escolhe. Z e X giram a câmera e G inclina. Tab ou C abre o livro, N o nível, M o mapa, Esc pausa, 1 a 9 e 0 usam um espaço à mostra na
-// barra e V mostra os outros; construindo, V passa para a aba seguinte de peças. Com o mouse, clique golpeia e o botão direito arrastando gira.
+// barra e V mostra os outros; construindo, V passa para a aba seguinte de peças e T troca de andar. Com o mouse, clique golpeia e o botão direito arrastando gira.
 const ACOES = { KeyC: 'livro', Tab: 'livro', KeyI: 'bolsa', KeyM: 'mapa', KeyN: 'nivel', Escape: 'menu', KeyR: 'girar', KeyB: 'reforma' };
 const ACOES_JOGO = {
   Space: 'rolar', ShiftLeft: 'rolar', ShiftRight: 'rolar', KeyF: 'magia', KeyL: 'magia', KeyK: 'pesadoDesce',
@@ -95,6 +95,7 @@ export function ligarTeclado(c, tela) {
     if (contexto === 'obra' && (e.code === 'KeyJ' || e.code === 'Enter')) c.aoAgir('por');
     if (contexto === 'obra' && (e.code === 'Delete' || e.code === 'Backspace')) c.aoAgir('desmontar');
     if (contexto === 'obra' && e.code === 'KeyV') c.aoAgir('virarAba', 1);
+    if (contexto === 'obra' && e.code === 'KeyT') c.aoAgir('trocarAndar');
     if (contexto === 'jogo' && e.code === 'KeyJ') {
       c.atacando = true;
       c.aoAgir('cliqueDesce');

@@ -62,7 +62,8 @@ export class Mundo {
   }
   // mantém os 9 chunks em volta de (x, z), ou 25 com a câmera afastada (`alcance`: até onde ela enxerga, em blocos); malha nova custa caro, então uma por quadro (menos quando `tudo`)
   // `pisos`: os quadrados de telhado que são o piso do andar de cima (andares.js)
-  atualizar(terreno, x, z, origem, tudo, pisos, alcance = 0) {
+  // `laje`: o andar que se constrói cá de baixo, em que todo telhado é piso
+  atualizar(terreno, x, z, origem, tudo, pisos, alcance = 0, laje = 0) {
     if (alcance > PERTO && this.anel === 1) Object.assign(this, { anel: 2, aberto: false, esperou: 0 });
     else if (alcance < PERTO - 4) Object.assign(this, { anel: 1, aberto: true });
     const px = Math.floor(x / CHUNK);
@@ -107,7 +108,7 @@ export class Mundo {
       c.malha.position.set(cx * CHUNK - origem.x, 0, cz * CHUNK - origem.z);
       // os andares de cima vêm junto. Com telhado, uma obra no chunk do lado pode fazer dele um piso
       const andares = andaresDe(cx, cz);
-      const versao = `${andares.map((q) => terreno.versoes.get(q) ?? 0)}${pisos?.size ? `|${terreno.obras}` : ''}`;
+      const versao = `${andares.map((q) => terreno.versoes.get(q) ?? 0)}${pisos?.size ? `|${terreno.obras}` : ''}|${laje}`;
       if (c.versao !== versao) {
         c.versao = versao;
         this.#montar(terreno, k, c, pisos);

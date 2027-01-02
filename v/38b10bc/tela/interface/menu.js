@@ -26,7 +26,7 @@ const CONTROLES = {
     ['Subir de nível', 'N, ou clique na barra do fio, embaixo'],
     ['Mapa', 'M. Clique marca o destino; ou ande com WASD e marque com J'],
     ['Construir', 'J põe, setas afastam, R vira'],
-    ['Modo construção', 'B liga e desliga; arraste o que já está de pé, ou escolha embaixo; V troca de aba'],
+    ['Modo construção', 'B liga e desliga; arraste o que já está de pé, ou escolha embaixo; V troca de aba e T, de andar'],
     ['Travar a mira', 'T ou botão do meio'],
     ['Câmera', 'Z e X giram, G inclina; ou arraste com o botão direito'],
     ['Aproximar e afastar', 'roda do mouse, ou + e −'],
@@ -43,7 +43,7 @@ const CONTROLES = {
     ['Usar o escolhido na barra', 'direcional para os lados e RB'],
     ['Livro e mapa', 'View; segure para o mapa. Nele, A marca o destino'],
     ['Subir de nível', 'no livro, a aba da bolinha azul'],
-    ['Modo construção', 'aperte o analógico esquerdo. LB e RB passam de peça, LT e RT de aba'],
+    ['Modo construção', 'aperte o analógico esquerdo. LB e RB passam de peça, LT e RT de aba; aperte o direito para trocar de andar'],
     ['Pausa', 'Menu'],
   ],
   toque: [
@@ -56,7 +56,7 @@ const CONTROLES = {
     ['Usar um item', 'toque no botão da bolsa, embaixo, e depois no item'],
     ['Ficha do item', 'segure o item na barra'],
     ['Subir de nível', 'toque na barra do fio, em cima dos bolsos'],
-    ['Modo construção', 'botão do martelo; arraste a construção com o dedo'],
+    ['Modo construção', 'botão do martelo; arraste a construção com o dedo. O botão Térreo troca de andar'],
   ],
 };
 
