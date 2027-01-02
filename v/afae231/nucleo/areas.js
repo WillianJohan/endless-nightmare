@@ -11,7 +11,7 @@ import { soDela } from './maquinas.js';
 // as construções de que alguma receita precisa por perto
 const OFICINAS = new Set([...Object.values(ITENS), ...Object.values(PECAS)].map((d) => (d.banca === true ? 'bancada' : d.banca)).filter(Boolean));
 
-// [{ r, de }], da maior para a menor. `de`: 'cidade', 'oficina', 'bau', 'luz', 'defesa', 'olho', 'cesto' ou 'criacao'
+// [{ r, de }], da maior para a menor. `de`: 'cidade', 'oficina', 'bau', 'luz', 'defesa', 'olho', 'cesto', 'criacao' ou 'raio'
 export function areasDe(tipo) {
   const d = PECAS[tipo];
   const l = [];
@@ -24,5 +24,6 @@ export function areasDe(tipo) {
   if (d.aciona === 'olho') l.push({ r: OLHO_VE, de: 'olho' });
   if (d.cesto) l.push({ r: PONTINHO.casa, de: 'cesto' });
   if (d.cocho || d.ninho) l.push({ r: REBANHO.acha, de: 'criacao' });
+  if (d.paraRaio) l.push({ r: d.paraRaio, de: 'raio' });
   return l.sort((a, b) => b.r - a.r);
 }

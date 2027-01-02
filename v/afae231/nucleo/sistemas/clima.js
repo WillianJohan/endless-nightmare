@@ -12,6 +12,7 @@ import { DE_AREIA, ceu, climaEm, comeDoFogo, raio, redemoinhos } from '../clima.
 import { feriveis, ferirBicho, raioDoAlvo } from '../golpes.js';
 import { medidas } from '../terreno.js';
 import { voltaDe } from '../volta.js';
+import { puxarRaio, segurarRaio } from '../paraRaios.js';
 
 const OLHA = 10; // passos entre uma olhada e outra
 const FOGO = 100; // o fogo muda para todo mundo na rede: de 5 em 5 segundos basta
@@ -51,11 +52,27 @@ function mirar(m, j) {
   const d = m.sorte() * 1.5;
   return { x: j.x + Math.cos(a) * d, z: j.z + Math.sin(a) * d };
 }
-export function cair(m, x, z) {
+// de que tipo é este raio. Não sabe onde ele cai: quem escolhe o lugar é `mirar`
+export function sortearRaio(m) {
+  let n = m.sorte();
+  const tipos = Object.entries(RAIO.tipos);
+  const [tipo, t] = tipos.find(([, d]) => (n -= d.vez) < 0) ?? tipos[0];
+  const varia = () => 1 + (m.sorte() * 2 - 1) * RAIO.varia;
+  const [forca, area] = [varia(), varia()];
+  const dano = (v) => Math.round(v * forca);
+  return { tipo, area: Math.round(t.area * area * 10) / 10, gente: dano(t.gente), bicho: dano(t.bicho), peca: dano(t.peca), avisa: t.avisa, f: Math.min(1, Math.round(t.f * forca * 100) / 100) };
+}
+// o chão avisa agora, e o raio `r` cai em `onde` depois
+export function avisarRaio(m, onde, r = sortearRaio(m)) {
+  m.raios.push({ ...r, x: onde.x, z: onde.z, em: m.tempo + r.avisa });
+  m.evento('raioVem', onde.x, onde.z, { em: r.avisa, r: r.area, f: r.f });
+}
+export function cair(m, x, z, r = RAIO.tipos.forte) {
   const s = m.terreno;
-  m.evento('raio', x, z, { r: RAIO.area, todos: true });
+  m.evento('raio', x, z, { r: r.area, f: r.f, todos: true });
+  if (segurarRaio(m, x, z)) return;
   const p = s.celas.get(`${Math.floor(x)},${Math.floor(z)}`);
-  if (p && !s.coberto(x, z)) baterNaPeca(m, p, RAIO.danoPeca);
+  if (p && !s.coberto(x, z)) baterNaPeca(m, p, r.peca);
   const c = s.coisaEm(x, z);
   if (c && !c.tirado && COISAS[c.tipo].corta) {
     // a árvore vira carvão e volta como qualquer cortada
@@ -64,11 +81,11 @@ export function cair(m, x, z) {
     m.largar(novo('carvao', RAIO.carvao), c.x + 0.5, c.z + 0.5, 0.8);
     m.evento('tombou', c.x + 0.5, c.z + 0.5, { tipo: c.tipo });
   }
-  for (const j of m.vivos) if (!s.coberto(j.x, j.z) && Math.hypot(j.x - x, j.z - z) < RAIO.area + GENTE.raio) m.ferir(j, RAIO.danoGente, 'raio');
-  for (const b of feriveis(m)) if (!b.sumido && !b.morreu && Math.hypot(b.x - x, b.z - z) < RAIO.area + raioDoAlvo(b)) ferirBicho(m, b, RAIO.danoBicho, null);
+  for (const j of m.vivos) if (!s.coberto(j.x, j.z) && Math.hypot(j.x - x, j.z - z) < r.area + GENTE.raio) m.ferir(j, r.gente, 'raio');
+  for (const b of feriveis(m)) if (!b.sumido && !b.morreu && Math.hypot(b.x - x, b.z - z) < r.area + raioDoAlvo(b)) ferirBicho(m, b, r.bicho, null);
 }
 function trovejar(m) {
-  for (const r of m.raios) if (m.tempo >= r.em) cair(m, r.x, r.z);
+  for (const r of m.raios) if (m.tempo >= r.em) cair(m, r.x, r.z, r);
   m.raios = m.raios.filter((r) => m.tempo < r.em);
   const r = raio(m.terreno, m.tempo);
   if (!r || r.id === m.ultimoRaio) return;
@@ -79,8 +96,8 @@ function trovejar(m) {
   if (!molhados.length) return;
   const onde = mirar(m, molhados[Math.floor(m.sorte() * molhados.length)]);
   if (!onde) return;
-  m.raios.push({ ...onde, em: m.tempo + RAIO.avisa });
-  m.evento('raioVem', onde.x, onde.z, { em: RAIO.avisa, r: RAIO.area });
+  const tipo = sortearRaio(m);
+  avisarRaio(m, puxarRaio(m, onde, tipo.area), tipo);
 }
 
 // ---- fogo, tocha e mata

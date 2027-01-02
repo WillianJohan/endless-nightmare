@@ -9,7 +9,7 @@ const ABAS = {
   ],
   'Luz e base': ['carretelMestre', 'armazem', 'quadroAvisos', 'fogueira', 'fogueiraPedra', 'fogueiraGigante', 'bau', 'bauGrande', 'bancada', 'fornalha', 'bigorna', 'caldeirao', 'varal', 'mesaImbuir', 'lampiao', 'posteCristal', 'farol', 'tochaPosta', 'tochaResistentePosta'],
   Móveis: ['mesa', 'cadeira', 'poltrona', 'estante', 'vaso', 'estandarte', 'placa', 'cocho', 'horta', 'trigal', 'viveiro', 'mudaPlantada', 'galinheiro'],
-  Defesa: ['armadilha', 'estaca', 'torreAgulhas', 'golem'],
+  Defesa: ['armadilha', 'estaca', 'torreAgulhas', 'golem', 'paraRaios'],
   Máquinas: ['minerador', 'mineradorPedra', 'mineradorFerro', 'mineradorDiamante', 'costuradeira', 'cestinho', 'fio', 'alavanca', 'placaPisar', 'sensorSol', 'olhoBotao', 'sensorBau', 'noAvesso', 'ampulheta', 'luzRedstone', 'sino', 'descida'],
 };
 const soltas = Object.keys(PECAS).filter((i) => PECAS[i].receita && !Object.values(ABAS).some((l) => l.includes(i)));

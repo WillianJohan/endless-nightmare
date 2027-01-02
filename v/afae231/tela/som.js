@@ -76,10 +76,14 @@ export function tocar(nome, forca = 1, e) {
 }
 
 // o raio perto estala e ronca logo; o de longe só ronca, mais tarde
-export function trovao(perto) {
+// `forca` (0 a 1) dá o volume, o estalo e o grave; o de `area` larga ainda rola depois do estalo
+export function trovao(perto, forca = 0.6, area = 1.7) {
   if (!ligado()) return;
   const atraso = 1.6 * (1 - perto) + 0.12;
-  if (!motor.tocar(`trovao_${perto > 0.6 ? 'perto' : 'longe'}`, { atraso, forca: 0.5 + perto * 0.5 })) sintese.trovao(perto);
+  const estala = perto > 0.84 - 0.4 * forca;
+  const som = { forca: (0.5 + perto * 0.5) * (0.52 + 0.8 * forca), tom: (0.6 - forca) * 9 };
+  if (!motor.tocar(`trovao_${estala ? 'perto' : 'longe'}`, { ...som, atraso })) return sintese.trovao(perto, forca);
+  if (estala && area > 2) motor.tocar('trovao_longe', { ...som, atraso: atraso + 0.35 });
 }
 
 let adiantado = false;

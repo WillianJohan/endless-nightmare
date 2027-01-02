@@ -93,8 +93,8 @@ function peca(pintor, p, tempo, mira) {
   const chato = PECA_CHATA.has(p.tipo);
   const esc = PECA_ESC[p.tipo] ?? 1;
   const nome = nomeDaPeca(p, tempo);
-  const alto = d.h > 1 || ['lampiao', 'farol', 'posteCristal', 'estandarte', 'estante', 'luzRua', 'luzRedstone', 'sino', 'golem', 'torreAgulhas'].includes(p.tipo);
-  pintor.sprite(nome, x, z, { esc, flip: !!p.v, chato, sombra: chato ? 0 : 1, flags: (alto ? 1 : 0) | ((d.luz?.fio || d.logica) && p.on ? EMITE : 0), mira, extra: d.piso ? SOB_TUDO : 0 });
+  const alto = d.h > 1 || ['lampiao', 'farol', 'posteCristal', 'estandarte', 'estante', 'luzRua', 'luzRedstone', 'sino', 'golem', 'torreAgulhas', 'paraRaios'].includes(p.tipo);
+  pintor.sprite(nome, x, z, { esc, flip: !!p.v, chato, sombra: chato ? 0 : 1, flags: (alto ? 1 : 0) | ((d.luz?.fio || d.logica || d.paraRaio) && p.on ? EMITE : 0), mira, extra: d.piso ? SOB_TUDO : 0 });
   const arde = d.cozinha && pintor.J.terreno.acesa(p, tempo);
   if (arde) {
     const resta = pintor.J.terreno.resta(p, tempo);
@@ -420,7 +420,7 @@ export function desenharObra(c, obra) {
 const raioDaMira = (alvo) => (alvo.k === 'solto' ? 0.55 : alvo.k === 'peca' && alvo.p ? Math.max(0.75, PECAS[alvo.p.tipo].w * 0.62) : 0.72);
 // até onde a construção que está na mão age: uma área por alcance, que anda com ela. Com um Carretel na mão, a cidade que já existe também
 // aparece, para se ver onde o círculo novo encosta
-const COR_DA_AREA = { cidade: 0x7be08a, oficina: 0x8fd0ff, bau: 0x8fd0ff, luz: 0xffa238, defesa: 0xff7a6b, olho: 0xd9a2ff, cesto: 0xff9fd0, criacao: 0xc9e27a };
+const COR_DA_AREA = { cidade: 0x7be08a, oficina: 0x8fd0ff, bau: 0x8fd0ff, luz: 0xffa238, defesa: 0xff7a6b, olho: 0xd9a2ff, cesto: 0xff9fd0, criacao: 0xc9e27a, raio: 0xbfe0ff };
 export function marcarAreas(c, obra, cidade = null) {
   marcarCidade(c, obra, cidade);
   const tipo = obra && PECAS[obra.tipo] ? obra.tipo : null;

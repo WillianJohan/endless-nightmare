@@ -8,6 +8,7 @@ import { F } from './particulas.js';
 import { DOR, VIRADA } from './bichos.js';
 import { chaoDe } from './andares.js';
 import { RASTRO, RODA, AVISO, ONDA, FAIXA, MIRA } from './efeitos.js';
+import { corDoRaio } from './clima.js';
 import { golpeDe, estiloDe } from './gente.js';
 import { FINAIS } from '../../nucleo/dados/habilidades.js';
 import { POUSO } from './boneco.js';
@@ -15,11 +16,13 @@ import { REACOES_DE_VIAJANTE } from './viajantes.js';
 import { REACOES_DE_PONTINHO } from './pontinhos.js';
 import { REACOES_DE_VAMPIRO } from './vampiro.js';
 import { REACOES_DE_ELEMENTO } from './elementos.js';
+import { paraRaiosEm } from '../../nucleo/paraRaios.js';
 import { lugarDoNumero, DURA } from './numeros.js';
 
 const sorte = (a, b) => a + Math.random() * (b - a);
 const PANOS = [[0.55, 0.38, 0.8], [0.34, 0.22, 0.55], [0.84, 0.19, 0.3], [1, 0.81, 0.24]];
 const TERRA = [0.62, 0.48, 0.36];
+const PONTA = 2; // a altura da ponta do para-raios
 const ALGODAO = [0.97, 0.93, 0.86];
 
 function fumaca(c, x, z, n, cor = [0.86, 0.76, 0.66], espalha = 0.4, y = 0.3) {
@@ -1187,18 +1190,32 @@ export const REACOES = {
     lascas(c, e.x, e.z, 6, TERRA, 0.2);
     fumaca(c, e.x, e.z, 4, TERRA, 0.2, 0);
   },
-  raioVem(c, e) {
-    c.fx.criar({ modo: AVISO, x: e.x, z: e.z, raio: e.r, arco: 6.29, cor: 0xbfe0ff, vida: e.em, some: 0.05 });
-    fagulhas(c, e.x, e.z, 10, [0.75, 0.88, 1], 0.1);
+  // o círculo é a área certa em que ele fere, e a cor e as ondas dizem a força. `arco` passa da volta inteira para não sobrar a emenda
+  raioVem(c, { x, z, r, em, f = 0.5 }) {
+    const cor = corDoRaio(f);
+    // o para-raios segura: não há do que correr, então só a ponta faísca
+    if (c.terreno && paraRaiosEm(c.terreno, x, z)) return fagulhas(c, x, z, Math.round(8 + 12 * f), cor, PONTA);
+    c.fx.criar({ modo: AVISO, x, z, raio: r, arco: 7.2, cor: hexDe(cor), vida: em, some: 0.05 });
+    fagulhas(c, x, z, Math.round(6 + 14 * f), cor, 0.1);
+    if (f > 0.65) for (let s = 0.3; s < em; s += 0.5) c.depois(s, () => c.fx.criar({ modo: ONDA, x, z, raio: r, cor: hexDe(cor), vida: 0.45 }));
   },
-  raio(c, e) {
-    c.clima.cair(e.x, e.z);
-    fagulhas(c, e.x, e.z, 26, [0.8, 0.9, 1], 0.3);
-    brilho(c, e.x, e.z, [0.75, 0.88, 1], 7);
-    fumaca(c, e.x, e.z, 10, [0.25, 0.23, 0.27], 0.7, 0);
-    c.fx.criar({ modo: ONDA, x: e.x, z: e.z, raio: e.r * 1.4, cor: 0xbfe0ff, vida: 0.4 });
-    const junto = Math.hypot(e.x - c.camera.alvo.x, chaoDe(e.z) - c.camera.alvo.z);
-    c.impacto({ treme: 0.4 * Math.max(0, 1 - junto / 30) });
+  raio(c, { x, z, r, f = 0.5 }) {
+    const cor = corDoRaio(f);
+    if (c.terreno && paraRaiosEm(c.terreno, x, z)) {
+      c.clima.cair(c, x, z, { r: 0, f }, PONTA); // sem galhos: nada dele chega ao chão
+      fagulhas(c, x, z, Math.round(12 + 20 * f), [0.8, 0.9, 1], PONTA);
+      brilho(c, x, z, cor, 3 + 4 * f, PONTA);
+      return;
+    }
+    const pontas = c.clima.cair(c, x, z, { r, f });
+    for (const [i, [px, pz]] of pontas.entries()) {
+      fagulhas(c, px, pz, i ? 5 : Math.round(10 + 24 * f), [0.8, 0.9, 1], i ? 0.1 : 0.3);
+      fumaca(c, px, pz, i ? 2 : Math.round(4 + 9 * f), [0.25, 0.23, 0.27], i ? 0.3 : 0.7, 0);
+      brilho(c, px, pz, cor, i ? 1.6 : 2.5 + 3 * f);
+    }
+    c.fx.criar({ modo: ONDA, x, z, raio: r, cor: hexDe(cor), vida: 0.3 + 0.2 * f });
+    const junto = Math.hypot(x - c.camera.alvo.x, chaoDe(z) - c.camera.alvo.z);
+    c.impacto({ treme: (0.08 + 0.42 * f) * Math.max(0, 1 - junto / 30) });
   },
   pegou(c, e) {
     c.gente.gesto(e.j, 'usar');

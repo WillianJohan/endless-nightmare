@@ -307,11 +307,12 @@ export function tocar(nome, forca, atraso = 0) {
 }
 
 // vento, chuva e fogo contínuos; a música não tem reserva sintetizada: sem arquivo, é silêncio
-export function trovao(perto) {
+export function trovao(perto, forca = 0.6) {
   const espera = 1.6 * (1 - perto) + 0.12;
-  if (perto > 0.6) chiado(2600, 0.6, 0.28, 0.5 * perto, { ate: 300, atraso: espera });
-  chiado(140, 0.7, 2.6, 0.5 + perto * 0.5, { ate: 50, atraso: espera + 0.05 });
-  nota(52, 2.2, 0.35 + perto * 0.3, { ate: 30, tipo: 'sawtooth', atraso: espera + 0.05, ataque: 0.08 });
+  const k = 0.52 + 0.8 * forca;
+  if (perto > 0.84 - 0.4 * forca) chiado(2600, 0.6, 0.28, 0.5 * perto * k, { ate: 300, atraso: espera });
+  chiado(140, 0.7, 2 + forca, (0.5 + perto * 0.5) * k, { ate: 50, atraso: espera + 0.05 });
+  nota(64 - 20 * forca, 2.2, (0.35 + perto * 0.3) * k, { ate: 30, tipo: 'sawtooth', atraso: espera + 0.05, ataque: 0.08 });
 }
 // `tem` diz o que já toca de arquivo: essas partes ficam caladas aqui
 export function ambiente(dt, { noite, fogo, chuva = 0, vento = 0 }, tem = {}) {

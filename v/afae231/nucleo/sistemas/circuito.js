@@ -29,6 +29,10 @@ function sentir(m) {
       const on = m.pisadas.get(p.id) > m.tempo;
       if (!on) m.pisadas.delete(p.id);
       ligar(m.terreno, p, on);
+    } else if (PECAS[p.tipo].aciona === 'raio') {
+      const on = m.pisadas.get(p.id) > m.tempo;
+      if (!on) m.pisadas.delete(p.id);
+      ligar(m.terreno, p, on);
     } else if (PECAS[p.tipo].aciona === 'bau') sensorDeBau(m.terreno, p);
     else ligar(m.terreno, p, (sol && !naCaverna(p.z)) !== !!p.k); // no outro modo é o contrário: na caverna, sempre
   }
@@ -83,7 +87,7 @@ export const circuito = {
     const t = m.terreno;
     t.fiacao = new Set(t.fios.keys()); // confere tudo uma vez ao abrir o mundo
     for (const p of t.luzes.values()) t.fiar(p);
-    m.pisadas = new Map(); // placa ou olho -> até quando continua ligado
+    m.pisadas = new Map(); // placa, olho ou para-raios -> até quando continua ligado
     m.nos = new Map(); // nó ou ampulheta -> { em, trocas, sinal }: quando vai trocar, quando trocou e a última vez que teve sinal
     m.sinos = new Map(); // sino -> até quando não toca de novo
     m.seguindo = new Set(); // o que ainda vai obedecer ao fio: a porta espera quem está no vão

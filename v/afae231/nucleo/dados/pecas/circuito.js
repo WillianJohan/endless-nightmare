@@ -1,4 +1,4 @@
-// A redstone simples. `fio`: camada própria, por baixo de tudo. `aciona`: o que liga o fio em que está ('mao', 'pisa', 'sol', 'olho' ou 'bau').
+// A redstone simples. `fio`: camada própria, por baixo de tudo. `aciona`: o que liga o fio em que está ('mao', 'pisa', 'sol', 'olho', 'bau' ou 'raio').
 // `logica`: recebe o sinal do fio de trás e entrega no da frente (`g` é para onde aponta), e corta o fio que passa por baixo dele.
 // `modos`: o que um toque troca, guardado em `k`.
 // `luz.fio`: só acende com o fio, e não gasta nada. As regras estão em ../../circuito.js.

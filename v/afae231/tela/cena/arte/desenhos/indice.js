@@ -26,3 +26,4 @@ import './oficina.js';
 import './quadro.js';
 import './elementos.js';
 import './plantio.js';
+import './paraRaios.js';

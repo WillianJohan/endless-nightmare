@@ -42,7 +42,7 @@ export const GRUPOS = {
   ],
   Base: [
     ['Morar', ['carretelMestre', 'armazem', 'quadroAvisos', 'bau', 'bauGrande']],
-    ['Defesa', ['armadilha', 'estaca', 'torreAgulhas', 'golem']],
+    ['Defesa', ['armadilha', 'estaca', 'torreAgulhas', 'golem', 'paraRaios']],
     ['Fazenda', ['trigal', 'viveiro', 'mudaPlantada', 'cocho', 'galinheiro']],
     ['Aviso e enfeite', ['placa', 'vaso', 'estandarte', 'mesa', 'cadeira', 'poltrona', 'estante']],
   ],

@@ -177,8 +177,8 @@ export const REGISTRO = {
   selo: { vibra: (e, meu, junto) => junto < 40 && [0.8, 0.9, 500] },
   mudou: { vibra: (e, meu) => meu && [0.2, 0.3, 80] },
   encara: { vibra: (e, meu, junto) => junto < 9 && [0.2, 0.1, 220] },
-  raioVem: { vibra: (e, meu, junto) => junto < 5 && [0.3, 0.1, 120] },
-  raio: { vibra: (e, meu, junto) => junto < 12 && [0.8, 1, 400] },
+  raioVem: { vibra: (e, meu, junto) => junto < e.r + 3 && [0.2 + 0.3 * (e.f ?? 0.5), 0.1, 120] },
+  raio: { vibra: (e, meu, junto) => junto < 12 && [0.3 + 0.7 * (e.f ?? 0.5), 0.4 + 0.6 * (e.f ?? 0.5), 200 + 300 * (e.f ?? 0.5)] },
   golemCaiu: { vibra: (e, meu, junto) => junto < 12 && [0.6, 0.9, 320] },
   pancada: { vibra: (e, meu, junto) => junto < 8 && [0.6, 1, 350] },
 };
@@ -255,7 +255,7 @@ export function aoEvento(e) {
     som.tocar('pouso', Math.max(0, 1 - junto / 22), { t: 'pouso', j: e.j, x: c.x, z: c.z });
     if (meu) app.controles.vibrar(0.15, 0.45, 60);
   });
-  if (e.t === 'raio') som.trovao(Math.max(0.2, 1 - junto / 60));
+  if (e.t === 'raio') som.trovao(Math.max(0.2, 1 - junto / 60), e.f, e.r);
   const registro = REGISTRO[e.t];
   const vibra = registro?.vibra?.(e, meu, junto);
   if (vibra) app.controles.vibrar(...vibra);

@@ -18,36 +18,56 @@ const NO_AR = {
 const AREIA = [0.86, 0.68, 0.42];
 const CINZA = [0.5, 0.47, 0.47];
 
+// a cor diz o perigo antes de cair: azul claro, azul, âmbar e vermelho. `f` é a força do raio, de 0 a 1 (RAIO, em dados/clima.js)
+const PERIGO = [[0.4, [0.75, 0.88, 1]], [0.65, [0.45, 0.66, 1]], [0.89, [1, 0.76, 0.25]], [9, [1, 0.3, 0.22]]];
+export const corDoRaio = (f) => PERIGO.find(([ate]) => f < ate)[1];
+const ALTO = 1.5; // de uma dobra do risco à outra; a de cima sai da tela
+
 export class Clima {
   constructor() {
     this.ar = [0, 0, 0, 0, 1];
     this.agora = null; // o que faz onde se está
     this.ultimoRaio = null;
     this.clarao = 0;
-    this.riscos = []; // os raios que acabaram de cair: { x, z, t, dobras }
+    this.riscos = []; // os raios que acabaram de cair: { tracos, t, vida, f, cor }
   }
-  // o raio que cai num lugar (evento `raio`): clarão no céu e o risco até o chão
-  cair(x, z) {
-    this.clarao = 1;
-    const dobras = Array.from({ length: 9 }, (_, i) => (i ? [sorte(-0.8, 0.8), sorte(-0.4, 0.4)] : [0, 0]));
-    this.riscos.push({ x, z, t: 0, dobras });
+  // o raio que cai num lugar (evento `raio`): clarão no céu e o risco até o chão, mais grosso quanto mais forte. O de área larga
+  // se abre em galhos, que descem dentro dela. Devolve onde cada ponta tocou o chão.
+  // `y`: a altura em que ele para (a ponta do para-raios)
+  cair(c, x, z, { r, f }, y = 0) {
+    this.clarao = Math.max(this.clarao, 0.4 + 0.6 * f);
+    if (f > 0.65) c.depois(0.15, () => (this.clarao = Math.max(this.clarao, 0.75 * f)));
+    const dobras = Array.from({ length: 9 }, (_, i) => (i ? [x + sorte(-0.8, 0.8), y + i * ALTO, z + sorte(-0.4, 0.4)] : [x, y, z]));
+    const tracos = dobras.slice(1).map((p, i) => [dobras[i], p, 1]);
+    const pontas = [[x, z]];
+    const galhos = r < 2 ? 0 : Math.max(2, Math.round(5 * Math.min(1, c.part.quanto)));
+    const gira = sorte(0, 6.28);
+    for (let i = 0; i < galhos; i++) {
+      const a = gira + (i / galhos) * 6.28 + sorte(-0.3, 0.3);
+      const [px, pz] = [x + Math.cos(a) * r * 0.8, z + Math.sin(a) * r * 0.8];
+      const de = dobras[2 + (i % 2)];
+      const meio = [(de[0] + px) / 2 + sorte(-0.4, 0.4), de[1] * 0.55, (de[2] + pz) / 2];
+      tracos.push([meio, de, 0.55], [[px, 0, pz], meio, 0.4]);
+      pontas.push([px, pz]);
+    }
+    this.riscos.push({ tracos, t: 0, vida: 0.28 + 0.24 * f, f, cor: f > 0.65 ? corDoRaio(f) : [0.55, 0.72, 1] });
+    return pontas;
   }
   #riscar(c, dt) {
-    const alto = 1.5; // de uma dobra à outra; o de cima sai da tela
     for (const r of this.riscos) {
       r.t += dt;
-      const a = Math.max(0, 1 - r.t / 0.38) * (r.t > 0.09 && r.t < 0.14 ? 0.3 : 1);
-      for (let i = 1; i < r.dobras.length; i++) {
-        const [de, ate] = [r.dobras[i - 1], r.dobras[i]];
-        const [vx, vz] = [ate[0] - de[0], ate[1] - de[1]];
-        const rot = c.anguloNaTela(vx, alto, vz);
-        const larg = Math.hypot(vx, alto, vz);
-        const [x, y, z] = [r.x + (de[0] + ate[0]) / 2, (i - 0.5) * alto, r.z + (de[1] + ate[1]) / 2];
-        c.part.desenhar(F.halo, x, y, z, larg * 1.7, 1.5, rot, [0.55, 0.72, 1], 0.7 * a, 1, 1);
-        c.part.desenhar(F.bola, x, y, z, larg * 1.6, 0.2, rot, [1, 1, 1], a, 1, 1);
+      const a = Math.max(0, 1 - r.t / r.vida) * (r.t > 0.09 && r.t < 0.14 ? 0.3 : 1);
+      const grosso = 0.5 + 0.9 * r.f;
+      for (const [de, ate, k] of r.tracos) {
+        const [vx, vy, vz] = [ate[0] - de[0], ate[1] - de[1], ate[2] - de[2]];
+        const rot = c.anguloNaTela(vx, vy, vz);
+        const larg = Math.hypot(vx, vy, vz);
+        const [x, y, z] = [(de[0] + ate[0]) / 2, (de[1] + ate[1]) / 2, (de[2] + ate[2]) / 2];
+        c.part.desenhar(F.halo, x, y, z, larg * 1.7, 1.6 * grosso * k, rot, r.cor, 0.7 * a, 1, 1);
+        c.part.desenhar(F.bola, x, y, z, larg * 1.6, 0.22 * grosso * k, rot, [1, 1, 1], a, 1, 1);
       }
     }
-    this.riscos = this.riscos.filter((r) => r.t < 0.38);
+    this.riscos = this.riscos.filter((r) => r.t < r.vida);
   }
   passo(c, terreno, tempo, eu, dt, ja) {
     this.agora = terreno.sorte ? climaEm(terreno, tempo, eu.x, eu.z) : null;
