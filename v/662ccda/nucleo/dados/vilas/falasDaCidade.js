@@ -1,0 +1,32 @@
+// O que o povo da cidade diz. Além das listas que toda vila tem (falas.js), há uma por ofício e a da `mesa`, à noite na taverna.
+export const FALAS_CIDADE = {
+  morador: [
+    'Primeira vez aqui? Siga a rua calçada, ela sempre dá na praça.',
+    'Tem placa em cada porta que presta serviço. É só olhar para cima.',
+    'O muro segura o que vem de fora. O que vem de dentro, a guarda resolve.',
+    'Arma cega? O ferreiro dá jeito, de dia.',
+    'De noite a taverna é o lugar mais quente da cidade.',
+    'Aqui moeda não vale nada. O que vale é metro de fio.',
+    'Durmo de janela aberta. Coragem ou preguiça, não sei.',
+  ],
+  guarda: [
+    'Circule à vontade. Só não mexa no que é dos outros.',
+    'Aqui dentro a noite é só escura.',
+    'Sabe de algum bandido? Conte. A cidade agradece.',
+    'Este portão nunca caiu. Hoje também não vai ser.',
+  ],
+  ferreiro: ['Mostre a lâmina. Já vi pior.', 'Conserto o que cegou e melhoro o que presta.', 'Encantamento eu não tiro. O fio novo segura ele.', 'Cristal? Isso eu não toco. Morde.'],
+  mercador: ['Olhe com calma. Amanhã a prateleira é outra.', 'Acabou? Só amanhã cedo.', 'Couro bom, pago em fio.', 'Tudo aqui já foi de alguém. Menos o tecido, esse é novo.'],
+  taverneiro: ['Cama limpa e luz na janela. Acerte comigo antes de deitar.', 'O ensopado é de hoje. O de ontem acabou ontem.', 'Aqui não fecho nunca. Alguém tem que ficar acordado.', 'Sente. A noite passa mais depressa com prato cheio.'],
+  feirante: ['Fresquinho, colhido de manhã!', 'Leve dois, que um você come no caminho.', 'Se não gostar, pode trocar por outra coisa.', 'Olha a abóbora! Olha a abóbora!'],
+  fechada: ['Você nos fez mal. Acerte a conta com a guarda.', 'Enquanto dever, nenhuma porta abre aqui.'],
+  prosa: ['Subiu o preço do couro, viu?', 'O sino não tocou hoje.', 'Pintaram a porta de novo.', 'Dizem que há duende comprando colher.', 'Meu telhado pinga bem em cima da cama.', 'O ferreiro canta quando pensa que ninguém ouve.'],
+  fogo: ['Bonito, quando as luzes acendem.', 'Mais um dia inteiro.', 'Escutou isso, do lado de fora?', 'Vou indo, antes que esfrie.'],
+  mesa: ['Mais um prato aqui!', 'Essa história eu já ouvi melhor.', 'Silêncio, que tem gente dormindo.', 'À saúde de quem ficou de guarda!'],
+  alerta: ['Inimigo dentro do muro!', 'Guardas, comigo!', 'Para trás!'],
+  susto: ['Socorro!', 'Guarda! Guarda!', 'Ai! O que eu te fiz?'],
+  ladrao: ['Ladrão! Fechem os portões!', 'Ei! Larga isso!'],
+  cobra: ['Você tem conta aberta com a cidade.', 'Acerte aqui e o portão se abre.'],
+  pagou: ['Conta fechada. Pode entrar.', 'Está certo. Que não se repita.'],
+  denuncia: ['Anotado. A guarda agradece.', 'Fez bem. Agora durma de porta trancada.'],
+};

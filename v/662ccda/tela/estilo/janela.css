@@ -1,0 +1,1432 @@
+/* O livro costurado, a janela das construções e a roda. */
+.camada {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+}
+.veulivro {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  padding: 0 0 2rem;
+  background: radial-gradient(#1a0f2299, #120a18e8);
+}
+.veulivro .rodape {
+  min-height: 4.2rem;
+}
+.livro {
+  position: relative;
+  width: 98rem;
+  height: 61rem;
+  background: var(--capa);
+  border: 0.7rem solid var(--k);
+  border-radius: 3rem 2.6rem 3.2rem 2.4rem;
+  box-shadow:
+    0 1.6rem 0 #0007,
+    inset 0 0 0 0.7rem var(--capa2);
+  animation: abre 0.16s ease-out;
+}
+@keyframes abre {
+  from {
+    translate: 0 1.6rem;
+    scale: 0.97;
+  }
+}
+.abas {
+  position: absolute;
+  right: 100%;
+  top: 1.6rem;
+  bottom: 1.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-right: 0.7rem;
+}
+/* com o livro baixo, no celular, as abas encolhem para caber todas */
+.aba {
+  width: 10.4rem;
+  flex: 0 1 6.4rem;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  background: var(--aba);
+  border: 0.5rem solid var(--k) !important;
+  border-right: 0 !important;
+  border-radius: 1.8rem 0 0 1.8rem;
+}
+.aba .ic {
+  width: 5rem;
+  height: min(5rem, 100%);
+  min-height: 0;
+  object-fit: contain;
+}
+.aba[aria-pressed='true'] {
+  width: 12.4rem;
+  background: var(--papel);
+  margin-right: -0.7rem;
+  z-index: 3;
+}
+.livro .pag {
+  position: absolute;
+  top: 1.1rem;
+  height: 57.4rem;
+  padding: 2.2rem 3rem;
+}
+.livro .esq {
+  left: 1.1rem;
+  width: 49.6rem;
+  border-radius: 2rem 0.4rem 0.4rem 2rem;
+  box-shadow: inset -2.2rem 0 2.4rem -1.2rem #7a543088;
+  display: flex;
+  flex-direction: column;
+}
+.livro .dir {
+  right: 1.1rem;
+  width: 43.6rem;
+  border-radius: 0.4rem 2rem 2rem 0.4rem;
+  box-shadow: inset 2.2rem 0 2.4rem -1.2rem #7a543088;
+}
+.pag h1 {
+  margin-bottom: 1.4rem;
+}
+/* as receitas em linhas, uma por fase ou uso; se não couberem, a lista rola e a ficha fica parada embaixo */
+.receitas {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 0.7rem;
+  margin: -0.7rem -1.4rem 0 -0.7rem;
+}
+.ficha .cheia {
+  margin-bottom: 0.6rem;
+  font: 2.1rem Londrina;
+  color: var(--vermelho);
+}
+.avesso .ficha .cheia {
+  color: #ff9a9a;
+}
+.grupo {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  align-items: center;
+  gap: 1rem;
+}
+/* a aba Armas: um botão por estilo, oito por linha, e embaixo só as armas dele. No celular é uma faixa que corre de lado (celular.css) */
+.atalhos {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.3rem;
+  margin: -0.4rem -0.7rem 0.6rem;
+}
+.atalho {
+  min-width: 0;
+  height: 4.4rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: #00000014;
+  border: 0.3rem solid transparent;
+  border-radius: 1rem;
+  cursor: pointer;
+}
+.atalho img {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.atalho[aria-pressed='true'] {
+  background: #f3cf72;
+  border-color: var(--k);
+}
+.toque .atalho {
+  height: 5.6rem;
+}
+.grupo h3 {
+  font-size: 2rem;
+  opacity: 0.8;
+}
+/* com um estilo por vez, o nome fica em cima e a linha inteira é das armas */
+.atalhos ~ * .grupo {
+  display: block;
+}
+.atalhos ~ * .grupo h3 {
+  margin-bottom: 0.8rem;
+}
+.grupo + .grupo {
+  border-top: 0.3rem dashed #7a543055;
+  padding-top: 0.5rem;
+}
+.grupo .itens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.receitas .s {
+  width: 5rem;
+  height: 5rem;
+  touch-action: pan-y;
+}
+/* de noite o que falta material continua legível no forro escuro */
+.avesso .receitas .s.nao .ic {
+  filter: grayscale(1) brightness(1.15);
+  opacity: 0.55;
+}
+/* a ficha do item escolhido: curta, com altura que quase não muda, para a lista em cima não pular nem sumir. Aberta, mostra o `.resto` */
+.ficha {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 18.4rem;
+  max-height: 72%;
+  margin-top: 0.8rem;
+  padding-top: 1rem;
+  border-top: 0.4rem dashed var(--ponto);
+}
+.ficha > * {
+  flex: none;
+}
+.det {
+  position: relative;
+  display: flex;
+  gap: 1.4rem;
+  align-items: flex-start;
+  margin-bottom: 0.8rem;
+}
+.ficha .det {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.det .diz {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.det .diz > * + * {
+  margin-top: 0.3rem;
+}
+.det .grande-ic {
+  width: 6.6rem;
+  height: 6.6rem;
+}
+.det h2 {
+  font-size: 2.6rem;
+}
+.det h2 small {
+  margin-left: 1rem;
+  font-size: 1.9rem;
+  white-space: nowrap;
+}
+.det p {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+.det p.habilidade {
+  font-weight: 700;
+}
+.numeros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 1.2rem;
+}
+.det .stat {
+  display: contents;
+}
+.det .stat :is(span, b) {
+  white-space: nowrap;
+}
+.det .stat b {
+  font: 2.2rem Londrina;
+}
+/* duas linhas de frase e uma de números */
+.curta .resto {
+  display: none;
+}
+.curta .texto {
+  padding-bottom: 0.3rem; /* a perna das letras, que o corte comeria */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.curta .numeros {
+  height: 3rem;
+  overflow: hidden;
+}
+.det .diz > .detalhes + h2 {
+  margin-top: 0;
+}
+/* no canto, com o texto em volta: da segunda linha em diante a frase tem a largura toda */
+.detalhes {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  float: right;
+  display: flex;
+  margin-left: 0.8rem;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.8rem;
+  font: 1.9rem/1.3 Londrina;
+  color: inherit;
+  background: var(--bolso);
+  border: 0.3rem solid var(--k);
+  border-radius: 1rem;
+}
+.detalhes .glifo {
+  min-width: 2.6rem;
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 1.6rem;
+  border-width: 0.3rem;
+}
+.oficina {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding: 0 1rem 0 0.5rem;
+  white-space: nowrap;
+  border: 0.3rem solid var(--k);
+  border-radius: 1rem;
+}
+.det .oficina {
+  font: 1.9rem Londrina;
+}
+.oficina .ic {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.oficina.tem {
+  background: var(--ok);
+}
+.oficina.falta {
+  background: var(--falta);
+}
+.ou {
+  font: 2.2rem Londrina;
+}
+.grande-ic {
+  flex: none;
+  width: 9rem;
+  height: 9rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bolso);
+  border: 0.5rem solid var(--k);
+}
+.ficha .fundo,
+.ficha .acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-top: auto;
+  padding-bottom: 0.5rem; /* a sombra dos botões */
+}
+.ficha .fazer {
+  min-height: 4.8rem;
+  padding: 0.2rem 1.1rem;
+  gap: 0.5rem;
+  font-size: 2.3rem;
+}
+.ficha .fundo p {
+  font: 2.1rem/1.2 Londrina;
+}
+.ficha .fundo .s {
+  width: 5.4rem;
+  height: 5.4rem;
+}
+.ficha .fundo .fazer {
+  margin-left: auto;
+}
+.fazer .glifo {
+  border-radius: 50%;
+}
+.s.custo b {
+  font-size: 1.9rem;
+  right: 0;
+}
+p.vazia {
+  margin: auto 0;
+  text-align: center;
+  opacity: 0.7;
+}
+.menorzinho {
+  background: var(--aba);
+}
+.equipado {
+  position: relative;
+  height: 20.4rem;
+  margin-bottom: 1.2rem;
+}
+/* vida e comida ao lado do título da bolsa */
+.sustento {
+  position: absolute;
+  z-index: 1;
+  right: 8.6rem;
+  top: 2.4rem;
+  display: grid;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.sustento .linha-vida {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.sustento .coracoes {
+  width: 14.6rem;
+}
+.sustento .coracao {
+  width: 2.76rem;
+  height: 2.6rem;
+}
+.sustento .barrinha {
+  width: 14.6rem;
+}
+.sustento .linha-vida b,
+.sustento .barrinha span {
+  min-width: 3.6rem;
+  font: 2.1rem/1 Londrina;
+  color: inherit;
+  text-shadow: none;
+}
+.sustento .barrinha.pouco span {
+  color: #a3302f;
+}
+.avesso .sustento .barrinha.pouco span {
+  color: #ffb08a;
+}
+.sustento .barrinha span {
+  top: -0.5rem;
+  left: calc(100% + 1rem);
+}
+/* só existe enquanto há comida escolhida que muda alguma coisa */
+.previa {
+  display: none;
+}
+.prevendo .previa {
+  display: block;
+  animation: previa 0.7s ease-in-out infinite alternate;
+}
+@keyframes previa {
+  to {
+    opacity: 0.55;
+  }
+}
+.coracao .previa {
+  fill: #ffb3a8;
+}
+.barrinha u.previa {
+  background: #ffe0a0;
+}
+.coracoes.perde .previa {
+  fill: #b98ad0;
+}
+/* o que a mordida rendeu: no pé do boneco, para as barras ficarem à vista */
+.rendeu {
+  position: absolute;
+  top: 19.8rem;
+  left: calc(50% - 4.85rem);
+  translate: -50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+}
+.sustento em {
+  padding: 0.2rem 0.9rem;
+  white-space: nowrap;
+  font: 2.1rem/1.1 Londrina;
+  color: var(--creme);
+  background: #3f7d3a;
+  border: 0.3rem solid var(--k);
+  border-radius: 1rem;
+  animation: rendeu 0.3s ease-out;
+}
+.sustento em.perdeu {
+  background: #a3302f;
+}
+@keyframes rendeu {
+  from {
+    translate: 0 40%;
+    scale: 0.7;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.12;
+  }
+}
+/* o boneco no palco redondo, com um lugar costurado para cada parte do corpo em volta dele */
+.equipado .retrato {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50%;
+  width: 19rem;
+  height: 20.4rem;
+  border: 0.5rem solid var(--k);
+  border-radius: 48% 48% 2.4rem 2.4rem;
+  overflow: hidden;
+  background: linear-gradient(transparent 84%, #6f9560 85%), radial-gradient(circle at 50% 45%, #d6e4b0 0 44%, #a9c78c 45%);
+  box-shadow: inset 0 0 0 0.35rem #fbeed655;
+}
+.avesso .equipado .retrato {
+  background: linear-gradient(transparent 84%, #372c60 85%), radial-gradient(circle at 50% 45%, #7565ad 0 44%, #54478a 45%);
+}
+.equipado .retrato img {
+  position: absolute;
+  left: 0.4rem;
+  bottom: 0.2rem;
+  width: 100%;
+  height: auto;
+}
+/* no livro ele cede o pé para a defesa */
+.equipado:has(.defesa) .retrato {
+  width: 14.2rem;
+  height: 17.4rem;
+}
+.lugar {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+}
+.lugar .s {
+  width: 5.2rem;
+  height: 5.2rem;
+}
+.lugar small {
+  font: 1.5rem/1 Londrina;
+  opacity: 0.85;
+}
+/* à esquerda do boneco, a roupa; à direita, as mãos em cima e as ferramentas embaixo */
+.lugar.cabeca,
+.lugar.corpo,
+.lugar.pes {
+  left: 0;
+}
+.lugar.capa,
+.lugar.mochila {
+  left: 5.7rem;
+}
+.lugar.mao,
+.lugar.machado {
+  right: 5.9rem;
+}
+.lugar.esquerda,
+.lugar.picareta {
+  right: 0;
+}
+.lugar:is(.cabeca, .capa, .mao, .esquerda) {
+  top: 0;
+}
+.lugar:is(.corpo, .mochila, .machado, .picareta) {
+  top: 6.9rem;
+}
+.lugar.pes {
+  top: 13.8rem;
+}
+.defesa {
+  position: absolute;
+  left: 50%;
+  top: 17.7rem;
+  translate: -50%;
+  padding: 0.1rem 1.2rem 0.3rem;
+  white-space: nowrap;
+  text-align: center;
+  font: 1.8rem/1.1 Londrina;
+  background: var(--aba);
+  border: 0.3rem solid var(--k);
+  border-radius: 1rem;
+}
+.defesa b {
+  font: 2.4rem/1 Londrina;
+}
+.livro .grade {
+  display: grid;
+  grid-template-columns: repeat(5, 6.2rem);
+  gap: 1rem 1.3rem;
+}
+.livro .grade.cheia {
+  gap: 0.6rem 1.3rem;
+}
+.livro .grade.cheia .s {
+  height: 5.6rem;
+}
+/* 28 espaços: sete colunas de quatro linhas */
+.livro .grade.enorme {
+  grid-template-columns: repeat(7, 4.9rem);
+  gap: 0.8rem 0.5rem;
+  margin: 0 -0.6rem;
+}
+.livro .grade.enorme .s {
+  width: 4.9rem;
+  height: 5.4rem;
+}
+/* o mochilão: mais uma coluna, para a última linha não passar do pé da folha */
+.livro .grade.imensa {
+  grid-template-columns: repeat(8, 4.3rem);
+  gap: 0.7rem 0.4rem;
+}
+.livro .grade.imensa .s {
+  width: 4.3rem;
+  height: 4.9rem;
+}
+/* o mapa em tela cheia */
+.atlas {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #d9bb85;
+  font: 2rem Londrina;
+}
+.cartografia {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.cartografia.sobre {
+  cursor: pointer;
+}
+.atlas button {
+  min-width: max(4.4rem, 40px);
+  height: max(4.4rem, 40px);
+  padding: 0 1.2rem;
+  font: 2.2rem Londrina;
+  color: var(--texto);
+  background: var(--papel);
+  border: 0.3rem solid var(--k);
+  border-radius: 1rem;
+}
+.atlas button.ligado {
+  background: var(--escolha);
+}
+.atlas button:not(.ligado)[aria-pressed] {
+  opacity: 0.75;
+}
+.filtros-mapa,
+.lupas-mapa,
+.ficha-mapa,
+.rosa,
+[data-teste='fechar-mapa'] {
+  position: absolute;
+}
+.filtros-mapa {
+  left: max(1.6rem, env(safe-area-inset-left));
+  top: 1.6rem;
+  display: flex;
+  gap: 0.8rem;
+}
+[data-teste='fechar-mapa'] {
+  right: max(1.6rem, env(safe-area-inset-right));
+  top: 1.6rem;
+}
+[data-teste='fechar-mapa'] svg {
+  display: block;
+  width: 2.4rem;
+  margin: auto;
+}
+/* no mapa já se vê que o jogo parou, e o aviso taparia os botões */
+.atlas:not([hidden]) ~ .parado {
+  display: none;
+}
+/* a rosa dos ventos: o norte é sempre para cima */
+.rosa {
+  right: calc(max(1.6rem, env(safe-area-inset-right)) + max(4.4rem, 40px) + 1rem);
+  top: 1.6rem;
+  width: 8.4rem;
+  height: 8.4rem;
+  color: var(--texto);
+  background: var(--papel);
+  border: 0.4rem solid var(--k);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.rosa > * {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font: 1.7rem/1 Londrina;
+}
+.rosa b {
+  margin-top: -2.8rem;
+  color: #c8323a;
+  font-size: 2.1rem;
+}
+.rosa span:nth-of-type(1) {
+  margin-top: 2.8rem;
+}
+.rosa span:nth-of-type(2) {
+  margin-left: 2.8rem;
+}
+.rosa span:nth-of-type(3) {
+  margin-left: -2.8rem;
+}
+.rosa i {
+  width: 1rem;
+  height: 3rem;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(#c8323a 50%, var(--texto) 50%);
+}
+.lupas-mapa {
+  right: max(1.6rem, env(safe-area-inset-right));
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 0.8rem;
+}
+.ficha-mapa {
+  left: 50%;
+  bottom: max(1.6rem, env(safe-area-inset-bottom));
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  max-width: calc(100% - 3.2rem);
+  padding: 0.8rem 1.6rem;
+  white-space: nowrap;
+  color: var(--texto);
+  background: var(--papel);
+  border: 0.4rem solid var(--k);
+  border-radius: 1.4rem;
+}
+.ficha-mapa > * {
+  flex: none;
+}
+.ficha-mapa b {
+  font: 2.2rem Londrina;
+}
+.guardar-mapa {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.guardar-mapa button {
+  padding: 0;
+  background: var(--creme);
+}
+.guardar-mapa svg {
+  display: block;
+  width: 2.8rem;
+  margin: auto;
+}
+.dica-mapa {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: 1.8rem Patrick;
+}
+/* o ponto que o teclado e o controle escolhem */
+.mira-mapa {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: none;
+  width: 3.6rem;
+  height: 3.6rem;
+  translate: -50% -50%;
+  border: 0.4rem solid var(--creme);
+  border-radius: 50%;
+  outline: 0.2rem solid var(--k);
+  pointer-events: none;
+}
+.com-mira .mira-mapa {
+  display: block;
+}
+.nome-mapa {
+  position: absolute;
+  z-index: 4;
+  padding: 0.2rem 1rem;
+  white-space: nowrap;
+  pointer-events: none;
+  font: 2.2rem Londrina;
+  color: var(--texto);
+  background: var(--papel);
+  border: 0.3rem solid var(--k);
+  border-radius: 1rem;
+}
+/* o fogo e o que assa: sempre do mesmo tamanho */
+.cozinha .janela {
+  width: 98rem;
+  min-height: 34rem;
+}
+.cozinha .metade {
+  gap: 0.6rem;
+}
+.cozinha .opcao .s {
+  width: 5.6rem;
+  height: 5.6rem;
+}
+.cozinha .fila {
+  gap: 0.6rem 1.2rem;
+  margin-top: 0.4rem;
+}
+.cozinha .janela .corpo {
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 3.4rem;
+}
+.metade {
+  display: grid;
+  gap: 1.2rem;
+  align-content: start;
+}
+.metade + .metade {
+  padding-left: 3rem;
+  border-left: 0.4rem dashed var(--ponto);
+}
+.lugarfogo .trilho i {
+  width: 0;
+}
+.forno {
+  display: grid;
+  gap: 0.8rem;
+}
+/* o forno e a fogueira gigante têm vários lugares: dois por linha */
+.forno:has(> :nth-child(2)) {
+  grid-template-columns: 1fr 1fr;
+}
+.lugarfogo {
+  display: grid;
+  grid-template-columns: 5rem 1fr 5rem;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.5rem;
+  border-radius: 1.4rem;
+}
+.lugarfogo .s {
+  width: 5rem;
+  height: 5rem;
+}
+.lugarfogo .pronto {
+  background: var(--ok);
+}
+.lugarfogo.vago {
+  opacity: 0.45;
+}
+.escreve .recado {
+  flex: 1;
+  min-width: 0;
+}
+h1 .debaus {
+  margin-left: 1.2rem;
+  font: 2.1rem Londrina;
+  opacity: 0.8;
+}
+/* o que a peça é, ao lado do nome que deram a ela */
+h1 .que {
+  margin-left: 1.2rem;
+  font: 2.1rem Londrina;
+  opacity: 0.8;
+}
+/* nome e cor de uma peça */
+.janela h1 .fazer {
+  margin-left: 1.6rem;
+  vertical-align: middle;
+}
+.tintas .opcao {
+  width: 9.6rem;
+}
+.tintas .s {
+  pointer-events: none;
+}
+.tintas .opcao[aria-pressed='true'] .s {
+  background: var(--escolha);
+  outline: 0.4rem solid var(--vermelho);
+}
+/* janela de uma construção: um pano no meio, a barra continua embaixo */
+.veujanela {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  padding: 1rem 0 12rem;
+  background: radial-gradient(#1a0f2233, #120a1899);
+}
+.veujanela.bau {
+  padding-bottom: 2rem;
+}
+.janela {
+  width: 52rem;
+  max-height: 100%;
+  padding: 2.2rem 3rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0.9rem 0 #0006;
+  animation: abre 0.16s ease-out;
+}
+.bau .janela {
+  width: 96rem;
+}
+.janela .corpo {
+  display: grid;
+  gap: 1.4rem;
+  overflow: auto;
+  padding: 0.8rem;
+  margin: 0 -0.8rem;
+}
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  margin-top: 0.6rem;
+}
+.opcao {
+  display: grid;
+  justify-items: center;
+  width: 12rem;
+  border-radius: 1.4rem;
+  line-height: 1.05;
+  padding: 0.4rem 0;
+}
+.opcao .nome {
+  text-align: center;
+  font: 1.9rem Londrina;
+}
+.fogo p {
+  margin-top: 0.4rem;
+}
+.trilho {
+  height: 2rem;
+  background: var(--k);
+  border: 0.4rem solid var(--k);
+  border-radius: 1rem;
+}
+.trilho i {
+  display: block;
+  height: 100%;
+  background: #ff9a2e;
+  border-radius: 0.8rem;
+}
+.doislados {
+  display: flex;
+  gap: 3rem;
+  justify-content: center;
+}
+.doislados .lado {
+  display: block; /* o menu de abertura tem um .lado dele, que encosta tudo à direita e embaixo */
+  justify-items: normal;
+  align-self: flex-start;
+}
+.lado h3 {
+  margin-bottom: 1rem;
+}
+.doislados .grade {
+  display: grid;
+  grid-template-columns: repeat(6, 5.8rem);
+  gap: 1rem;
+}
+.doislados .s {
+  width: 5.8rem;
+  height: 5.8rem;
+}
+.doislados .grade.triplo {
+  grid-template-columns: repeat(8, 4.6rem);
+  gap: 0.6rem 0.5rem;
+}
+.doislados .grade.triplo .s {
+  width: 4.6rem;
+  height: 4.9rem;
+}
+.arruma {
+  display: flex;
+  gap: 1.2rem;
+}
+.doislados .grade.muita {
+  grid-template-columns: repeat(7, 5.2rem);
+  gap: 0.7rem;
+}
+.doislados .grade.muita .s {
+  width: 5.2rem;
+  height: 5.2rem;
+}
+.doislados:has(:is(.muita, .triplo)) {
+  gap: 1.6rem;
+}
+.doislados .lado + .lado {
+  padding-left: 3rem;
+  border-left: 0.4rem dashed var(--ponto);
+}
+.doislados:has(:is(.muita, .triplo)) .lado + .lado {
+  padding-left: 1.6rem;
+}
+/* a bancada de imbuir: arma, fragmento e o que a arma vai ganhar */
+.imbui .janela {
+  width: 98rem;
+}
+.imbui .janela .corpo {
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem 3rem;
+  padding-bottom: 0;
+}
+.imbui .corpo .fila {
+  gap: 0.6rem;
+}
+.imbui .opcao {
+  width: 10.6rem;
+}
+.imbui .opcao.on .s {
+  background: var(--escolha);
+  outline: 0.4rem solid var(--vermelho);
+}
+.imbui .opcao .s {
+  position: relative;
+}
+.vaiganhar {
+  /* com arma demais a lista rola, e o que vai acontecer continua à vista */
+  position: sticky;
+  bottom: 0;
+  grid-column: 1 / -1;
+  background: var(--papel);
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  padding: 1rem 1.4rem;
+  border: 0.4rem dashed var(--cor, var(--ponto));
+  border-radius: 1.4rem;
+}
+.vaiganhar .ic {
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+}
+.vaiganhar p {
+  flex: 1;
+}
+.vaiganhar small {
+  display: block;
+}
+.encantada {
+  padding-left: 0.8rem;
+  border-left: 0.6rem solid var(--cor);
+}
+.abas-da-arma {
+  display: flex;
+  gap: 0.8rem;
+  margin-bottom: 0.6rem;
+}
+.aba-da-arma {
+  flex: 1;
+  min-height: 4.4rem;
+  padding: 0.2rem 1rem;
+  font: 2.2rem Londrina;
+  background: var(--aba);
+  border: 0.4rem solid var(--k);
+  border-radius: 1.4rem;
+  opacity: 0.75;
+}
+.aba-da-arma.on {
+  background: var(--escolha);
+  opacity: 1;
+}
+/* os atributos da arma: um ponto da cor de cada um e a frase */
+.atributos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.atributos li::before {
+  content: '';
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-right: 0.8rem;
+  rotate: 45deg;
+  background: var(--cor);
+  border: 0.2rem solid var(--k);
+}
+.evoluida {
+  margin-top: 0.4rem;
+}
+.opcoes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 0.4rem;
+}
+.atributo {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  min-height: 7rem;
+  padding: 0.6rem;
+  line-height: 1.1;
+  background: var(--papel);
+  border: 0.4rem solid var(--k);
+  border-top: 1.1rem solid var(--cor);
+  border-radius: 1.2rem;
+}
+/* os dois especiais: o desenho ao lado do nome e da frase */
+.dois-especiais {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dois-especiais .atributo {
+  grid-template-columns: 4.4rem 1fr;
+  column-gap: 0.8rem;
+}
+.det .dois-especiais {
+  grid-template-columns: minmax(0, 1fr);
+}
+.det .dois-especiais .atributo {
+  min-height: 0;
+  padding: 0.3rem 0.8rem 0.5rem;
+  text-align: left;
+}
+.dois-especiais .ic {
+  grid-row: 1 / 3;
+  width: 4.4rem;
+  height: 4.4rem;
+}
+.atributo b {
+  font: 2.1rem Londrina;
+}
+.atributo.on {
+  background: var(--escolha);
+  outline: 0.4rem solid var(--vermelho);
+}
+.conserto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+.conserto p {
+  flex: 1 1 14rem;
+}
+.vaiganhar .s {
+  flex: none;
+}
+/* roda */
+.veuroda {
+  background: radial-gradient(#1a0f2255, #120a18b0);
+}
+.disco {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62rem;
+  height: 62rem;
+  translate: -50% -50%;
+  filter: drop-shadow(0 1rem 0 #0006);
+}
+.disco > svg {
+  width: 100%;
+  height: 100%;
+}
+.gomo .fatia {
+  fill: var(--fundo);
+  stroke: var(--k);
+  stroke-width: 7;
+}
+.gomo.magia .fatia {
+  fill: #3d2a5e;
+}
+.gomo.atual .fatia {
+  fill: #5a4060;
+}
+.gomo.on .fatia {
+  fill: var(--vermelho);
+}
+.gomo .ponto {
+  fill: none;
+  stroke: #f4e2bd;
+  stroke-width: 3;
+  stroke-dasharray: 12 9;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.disco .miolo {
+  fill: var(--papel);
+  stroke: var(--k);
+  stroke-width: 7;
+}
+.disco .costura {
+  fill: none;
+  stroke: var(--ponto);
+  stroke-width: 3;
+  stroke-dasharray: 12 9;
+}
+.gomoic {
+  position: absolute;
+  width: 9rem;
+  height: 9rem;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.gomoic.fino {
+  scale: 0.84;
+}
+.gomoic .ic {
+  width: 100%;
+  height: 100%;
+}
+.gomoic b {
+  position: absolute;
+  bottom: -0.4rem;
+  right: 0;
+  font: 2.2rem Londrina;
+  color: #ff9ae0;
+  text-shadow:
+    0 0 0.4rem var(--k),
+    0 0.2rem 0 var(--k);
+}
+.gomoic.sem .ic {
+  filter: grayscale(0.9) brightness(0.6);
+}
+.disco .meio {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 21rem;
+  translate: -50% -50%;
+  text-align: center;
+  line-height: 1.1;
+}
+.veuroda .rodape {
+  position: absolute;
+  left: 2rem;
+  right: 2rem;
+  bottom: 1.2rem;
+}
+/* celular: ícones e letras um pouco maiores, para o dedo e para o olho */
+@media (max-height: 520px) {
+  .veulivro {
+    padding: 0;
+  }
+  .veulivro .rodape {
+    min-height: 0;
+  }
+  /* com teclado ou controle sobra uma linha de dicas embaixo; no toque a página vai até o fim */
+  .livro {
+    height: 57rem;
+  }
+  .livro .pag {
+    top: 0.8rem;
+    height: 54rem;
+    padding: 1.8rem 2.6rem;
+  }
+  .toque .livro {
+    height: 62rem;
+  }
+  .toque .livro .pag {
+    height: 59rem;
+  }
+  .livro h1 {
+    font-size: 3.8rem;
+    margin-bottom: 1rem;
+  }
+  .grupo {
+    grid-template-columns: 8rem 1fr;
+    gap: 0.8rem;
+  }
+  .grupo .itens {
+    gap: 0.5rem;
+  }
+  .receitas .s {
+    width: 5.4rem;
+    height: 5.4rem;
+  }
+  /* para o dedo: receitas maiores e uma folga em volta do fechar */
+  .toque .receitas .s {
+    width: 6.6rem;
+    height: 6.6rem;
+  }
+  .toque .fecha::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+}
+
+/* mesma altura com botões ou só com o aviso */
+.porfogo {
+  min-height: 15rem;
+}
+/* a aba História: bilhetes dos irmãos e lugares visitados */
+.contos {
+  height: calc(100% - 5.6rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 0.6rem;
+  margin: 0 -0.6rem;
+  font-size: 2.3rem;
+  line-height: 1.15;
+}
+.livro .esq .contos {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.contos b,
+.conto-novo b {
+  font: 2.3rem/1.1 Londrina;
+}
+.bilhete {
+  display: block;
+  padding: 0.7rem 1.3rem;
+  border: 0.35rem solid #17101c;
+  border-radius: 1.3rem 0.9rem 1.4rem 1rem;
+  background: #fff2cf;
+  color: #2a1c2e;
+}
+.bilhete.avesso {
+  background: #3f2a6c;
+  color: #f1e8ff;
+}
+.bilhete.dois {
+  background: linear-gradient(100deg, #fff2cf 50%, #cdb6f0 50%);
+}
+.passei {
+  padding: 0 0.6rem 0.8rem;
+  border-bottom: 0.3rem dashed var(--ponto);
+}
+.faltam {
+  opacity: 0.8;
+}
+/* a aba Nível: o que dá para melhorar, com o preço no botão, e as regras na outra página */
+.trilho.denivel {
+  flex: none;
+  margin-bottom: 1.2rem;
+}
+.trilho.denivel i {
+  background: #5fd3f0;
+}
+.evolucoes {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  /* a folga é do contorno do foco, que sai do botão */
+  padding: 0 1.2rem;
+  margin: 0 -1.2rem;
+}
+.evolucao {
+  display: grid;
+  grid-template-columns: 6.6rem 1fr auto;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0.7rem 0;
+}
+.evolucao + .evolucao {
+  border-top: 0.3rem dashed var(--ponto);
+}
+.evolucao .grande-ic {
+  width: 6.6rem;
+  height: 6.6rem;
+}
+.evolucao .grande-ic .ic {
+  width: 4.6rem;
+  height: 4.6rem;
+}
+.evolucao h2 {
+  font-size: 2.5rem;
+  line-height: 1.05;
+}
+.evolucao p {
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+.evolucao .fazer {
+  min-width: 9.4rem;
+  gap: 0.4rem;
+}
+.evolucao .fazer .ic {
+  width: 3rem;
+  height: 3rem;
+}
+.degraus {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.degraus b {
+  font: 2.3rem/1 Londrina;
+}
+.degraus span {
+  white-space: nowrap;
+  font: 2rem/1 Londrina;
+  opacity: 0.8;
+}
+/* a fama: a régua do vermelho ao verde, com um pino onde se está */
+.fama {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1.2rem;
+  font-size: 2.1rem;
+  line-height: 1.15;
+}
+.fama h2 {
+  display: flex;
+  justify-content: space-between;
+}
+.regua {
+  position: relative;
+  height: 1.2rem;
+  margin: 0.4rem 0;
+  border: 0.25rem solid var(--k);
+  border-radius: 1rem;
+  background: linear-gradient(90deg, #b8323c, #d9b45a 50%, #6f9a4a);
+}
+.regua i {
+  position: absolute;
+  top: 50%;
+  width: 1.4rem;
+  height: 2.2rem;
+  translate: -50% -50%;
+  border: 0.25rem solid var(--k);
+  border-radius: 0.6rem;
+  background: var(--papel);
+}
+.contos.do-boneco {
+  gap: 0.5rem;
+  font-size: 1.95rem;
+  line-height: 1.1;
+}
+.do-boneco .fama {
+  margin-bottom: 0.4rem;
+  font-size: inherit;
+  line-height: inherit;
+}
+.do-boneco b {
+  font: 2.1rem/1 Londrina;
+}
+/* só o busto: o corpo inteiro está na bolsa, e as regras cabem sem rolar */
+.do-boneco .equipado {
+  height: 9.5rem;
+  margin-bottom: 0.4rem;
+}
+.do-boneco .equipado .retrato {
+  width: 12rem;
+  height: 9.5rem;
+}
+.do-boneco .equipado .retrato img {
+  bottom: auto;
+  top: 0.4rem;
+}
+/* no armazém da vila: o que os moradores guardam nele, e o botão que leva à regra */
+.do-armazem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 1.6rem;
+}
