@@ -5,7 +5,7 @@
   gap: 0.6rem;
   margin-bottom: 0.8rem;
 }
-.folha,
+.aba-cidade,
 .escolha {
   padding: 0.5rem 1.2rem;
   font: 2.1rem/1.1 Londrina;
@@ -15,10 +15,10 @@
   border-radius: 1rem;
   cursor: pointer;
 }
-.folha {
+.aba-cidade {
   flex: 1;
 }
-.folha[aria-pressed='true'],
+.aba-cidade[aria-pressed='true'],
 .escolha[aria-pressed='true'],
 .alguem[aria-pressed='true'] {
   background: #f3cf72;
@@ -27,7 +27,7 @@
 .escolha.nao {
   opacity: 0.6;
 }
-.folha.tem-novo::after {
+.aba-cidade.tem-novo::after {
   content: '';
   display: inline-block;
   width: 1rem;
@@ -199,7 +199,7 @@
     gap: 5px;
     margin-bottom: 5px;
   }
-  .toque :is(.folha, .escolha) {
+  .toque :is(.aba-cidade, .escolha) {
     min-height: 40px;
     min-width: 44px;
     padding: 4px 10px;

@@ -387,7 +387,7 @@ export function paginasDaCidade(p, v, estado, muda, fecha) {
       { role: 'group', ariaLabel: 'Folhas da cidade' },
       FOLHAS.map(([id, nome]) =>
         el(
-          `button.folha${(id === 'hoje' && c.pedidos.length) || (id === 'defesa' && c.ataque) ? '.tem-novo' : ''}`,
+          `button.aba-cidade${(id === 'hoje' && c.pedidos.length) || (id === 'defesa' && c.ataque) ? '.tem-novo' : ''}`,
           { ariaPressed: String(estado.folha === id), 'data-foco': `folha:${id}`, 'data-teste': `folha-${id}`, onclick: () => muda({ folha: id, certeza: null }) },
           nome,
         ),
