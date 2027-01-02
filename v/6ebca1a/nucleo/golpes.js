@@ -45,8 +45,8 @@ export const feriveis = (m) => [...m.bichos.values(), ...viajantesNoMundo(m), ..
 export const raioDoAlvo = (b) => (b.golem ? GOLEM.raio : b.viajante ? VIAJANTE.raio : fichaDe(b).raio ?? BICHOS[b.tipo].raio);
 // viajante, golem ou morador em paz: o que se espalha do golpe (onda, rachadura, estouro, fila) passa por ele, para ninguém arrumar briga sem querer
 export const emPaz = (b) => !!(b.viajante || b.golem || b.aldeao) && !b.hostil;
-// a luz segura quem não tomou coragem; e quem dorme numa construção protegida ninguém alcança
-export const aSalvo = (m, b, j) => !!j.dorme || (m.abrigado(j) && !corajoso(b));
+// a luz segura quem não tomou coragem; e quem dorme numa construção protegida ninguém alcança. De gente, a luz só segura o vampiro
+export const aSalvo = (m, b, j) => !!j.dorme || (m.abrigado(j) && (b.viajante ? !!b.vampiro : !corajoso(b)));
 // embaixo da terra é sempre noite
 export const escuro = (m, b) => ehNoite(m.tempo) || naCaverna(b.z);
 // quando a luz vale contra ele: de noite para todo bicho, virado ou não; de dia, só para o do avesso
