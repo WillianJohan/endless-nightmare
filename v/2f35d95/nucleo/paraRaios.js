@@ -1,7 +1,6 @@
 // O para-raios: a peça com `paraRaio` (até onde protege, em blocos) chama para si o raio que cairia por perto, e o segura sem estrago
 // nenhum, seja qual for a força e a área dele. Só vale a céu aberto. Peça nova que segure raio: basta o campo na ficha.
 import { PECAS } from './dados/itens.js';
-import { RAIO } from './dados/clima.js';
 import { PLACA_SOLTA } from './dados/pecas/circuito.js';
 import { nivelDe } from './cavernas.js';
 
@@ -11,7 +10,7 @@ export function paraRaiosEm(terreno, x, z) {
   return p && PECAS[p.tipo].paraRaio && !terreno.coberto(x, z) ? p : null;
 }
 // Troca o alvo do raio pelo para-raios mais perto. `area` é o raio do estrago: conta também o que cairia fora e respingaria dentro do círculo
-export function puxarRaio(m, alvo, area = RAIO.area) {
+export function puxarRaio(m, alvo, area) {
   let melhor = null;
   for (const p of alvo ? m.terreno.sensores.values() : []) {
     const alcance = PECAS[p.tipo].paraRaio;

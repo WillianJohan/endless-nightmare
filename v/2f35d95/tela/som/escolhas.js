@@ -64,7 +64,7 @@ export const FIXOS = {
   golpe: 'golpe_mao', golpe3: 'golpe_final', golpeDash: 'golpe_final', esquivou: 'interrompido', revidou: 'golpe_pesado', pesado: 'golpe_pesado', acertou: 'acerto_pancada', acertouForte: 'acerto_forte',
   cortou: 'cortou', arrancou: 'tombou', plantou: 'pegou_planta', minerou: 'minerou', tombou: 'tombou', rachou: 'rachou', surdo: 'surdo_madeira', rolou: 'dash', pouso: 'passo_terra', semEstamina: 'sem_linha', exausto: 'sem_linha',
   carregou: 'carregou', curou: 'curou', imbuiu: 'magia_remendo', subiuArma: 'forjou', ganhouAtributo: 'magia_remendo', consertouArma: 'forjou', trocouEspecial: 'ui_barra', guardou: 'empunhou', aparou: 'interrompido', escudou: 'peca_batida', choveu: 'acerto_fura', armaGasta: 'quebrou', encantou: 'acerto_forte', semLinha: 'sem_linha', semFlecha: 'sem_flecha', magiaAgulha: 'magia_agulha',
-  magiaBrasa: 'acendeu', magiaGeada: 'cuspe_desfez', magiaRaio: 'magia_agulha', estouroBrasa: 'acendeu', pegouFogo: 'queima', gelou: 'passo_neve', congelou: 'armadilha_fechou', eletrizou: 'acerto_fura',
+  magiaBrasa: 'acendeu', magiaGeada: 'cuspe_desfez', raioConcentrado: 'magia_agulha', raioEspalhado: 'magia_agulha', raioForte: 'acerto_forte', estouroBrasa: 'acendeu', pegouFogo: 'queima', gelou: 'passo_neve', congelou: 'armadilha_fechou', eletrizou: 'acerto_fura',
   estilhacou: 'estouro_frasco', vaporou: 'cuspe_desfez', descongelou: 'passo_neve',
   magiaNovelo: 'magia_novelo', magiaRemendo: 'magia_remendo', interrompido: 'interrompido', ferido: 'ferido', bracada: 'bracada',
   passo: 'passo_terra', abasteceu: 'abasteceu', abriu: 'abriu', apagou: 'apagou', armou: 'armadilha_fechou', assou: 'assou',
@@ -114,7 +114,7 @@ export const FIXOS = {
   bolinha: 'pegou_cristal', podeSubir: 'curou', recebeuFio: 'pegou_cristal', evoluiu: 'magia_remendo',
 };
 // Estes tocam o arquivo de cima e, junto, a parte feita na hora em ./sintese.js: é ela que dá a voz própria do fogo, do gelo e do raio
-export const COM_CAMADA = new Set(['magiaBrasa', 'magiaGeada', 'magiaRaio', 'estouroBrasa', 'pegouFogo', 'gelou', 'congelou', 'eletrizou', 'estilhacou', 'vaporou']);
+export const COM_CAMADA = new Set(['magiaBrasa', 'magiaGeada', 'raioConcentrado', 'raioEspalhado', 'raioForte', 'estouroBrasa', 'pegouFogo', 'gelou', 'congelou', 'eletrizou', 'estilhacou', 'vaporou']);
 export const GESTOS = ['dash', 'salto', 'giro', 'leque'];
 // eventos que não têm som próprio: quem avisa é outro (a voz do bicho, o "não" da interface, o trovão do raio)
 export const CALADOS = new Set(['avisa', 'sangrou', 'sequencia', 'chamuscou', 'geou', 'relampejou', 'cheia', 'recusou', 'naoDorme', 'semPicareta', 'picaretaFraca', 'raio', 'raioVem', 'entocou', 'escapou', 'mergulhou', 'comeuPresa', 'cansou', 'rompeu', 'trabalhou', 'pontinhoPegou', 'pontinhoPos', 'pontinhoSumiu', 'fama', 'abriuEspaco']);

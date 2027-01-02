@@ -123,7 +123,9 @@ const RECUSAS = {
 const MEUS = new Set(['morreu', 'pegou', 'vestiu', 'comeu', 'fabricou', 'escuro', 'dormiu', 'acordou', 'apagou', 'carregou', 'entrouCaverna', 'saiuCaverna', 'despencou', 'selada', 'exausto', 'apanhou', 'ganhouForca', 'passouForca', 'bolinha', 'podeSubir', 'recebeuFio', 'evoluiu', 'golemBravo', 'tregua', 'pazes', 'trocouEspecial', 'sequencia', 'abriuEspaco']);
 // som que só a própria pessoa ouve (a música de morte é uma delas)
 export const ouve = (e, eu) => !MEUS.has(e.t) || e.j === eu;
-const SOM_MAGIA = { agulha: 'magiaAgulha', novelo: 'magiaNovelo', remendo: 'magiaRemendo', brasa: 'magiaBrasa', geada: 'magiaGeada', raio: 'magiaRaio' };
+const SOM_MAGIA = { agulha: 'magiaAgulha', novelo: 'magiaNovelo', remendo: 'magiaRemendo', brasa: 'magiaBrasa', geada: 'magiaGeada' };
+const SOM_RAIO = { concentrado: 'raioConcentrado', espalhado: 'raioEspalhado', forte: 'raioForte' };
+const somDaMagia = (e) => (e.m === 'raio' ? SOM_RAIO[e.tipo] ?? SOM_RAIO.concentrado : SOM_MAGIA[e.m]);
 const GOLPES = [
   [0.2, 0.1, 40],
   [0.25, 0.15, 50],
@@ -161,7 +163,7 @@ export const REGISTRO = {
   podeSubir: { vibra: (e, meu) => meu && [0.3, 0.45, 180] },
   evoluiu: { vibra: (e, meu) => meu && [0.35, 0.55, 220] },
   carregou: { vibra: (e, meu) => meu && [0.4, 0.15, 70] },
-  magia: { som: (e) => SOM_MAGIA[e.m], vibra: (e, meu) => meu && [0.4, 0.3, 110] },
+  magia: { som: somDaMagia, vibra: (e, meu) => meu && (e.tipo === 'forte' ? [0.8, 0.9, 220] : [0.4, 0.3, 110]) },
   curou: { vibra: (e, meu) => meu && [0.15, 0.3, 140] },
   avisa: { vibra: (e, meu, junto) => junto < 5 && [0.3, 0, 60] },
   interrompido: { vibra: (e, meu, junto) => junto < 5 && [0.4, 0.65, 120] },
@@ -177,8 +179,8 @@ export const REGISTRO = {
   selo: { vibra: (e, meu, junto) => junto < 40 && [0.8, 0.9, 500] },
   mudou: { vibra: (e, meu) => meu && [0.2, 0.3, 80] },
   encara: { vibra: (e, meu, junto) => junto < 9 && [0.2, 0.1, 220] },
-  raioVem: { vibra: (e, meu, junto) => junto < 5 && [0.3, 0.1, 120] },
-  raio: { vibra: (e, meu, junto) => junto < 12 && [0.8, 1, 400] },
+  raioVem: { vibra: (e, meu, junto) => junto < e.r + 3 && [0.2 + 0.3 * (e.f ?? 0.5), 0.1, 120] },
+  raio: { vibra: (e, meu, junto) => junto < 12 && [0.3 + 0.7 * (e.f ?? 0.5), 0.4 + 0.6 * (e.f ?? 0.5), 200 + 300 * (e.f ?? 0.5)] },
   golemCaiu: { vibra: (e, meu, junto) => junto < 12 && [0.6, 0.9, 320] },
   pancada: { vibra: (e, meu, junto) => junto < 8 && [0.6, 1, 350] },
 };
@@ -255,7 +257,7 @@ export function aoEvento(e) {
     som.tocar('pouso', Math.max(0, 1 - junto / 22), { t: 'pouso', j: e.j, x: c.x, z: c.z });
     if (meu) app.controles.vibrar(0.15, 0.45, 60);
   });
-  if (e.t === 'raio') som.trovao(Math.max(0.2, 1 - junto / 60));
+  if (e.t === 'raio') som.trovao(Math.max(0.2, 1 - junto / 60), e.f, e.r);
   const registro = REGISTRO[e.t];
   const vibra = registro?.vibra?.(e, meu, junto);
   if (vibra) app.controles.vibrar(...vibra);

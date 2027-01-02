@@ -12,7 +12,7 @@ import { vidaMaxDe } from '../../nucleo/nivel.js';
 import { soOQueMudou } from './pecas.js';
 import { pulsar } from './pulso.js';
 
-export const VERSAO = 44;
+export const VERSAO = 45;
 const SINAL = 2000; // de quanto em quanto se diz à visita que o dono continua aqui, mesmo pausado
 const ENVIO = 0.1;
 const VISTA = 46;

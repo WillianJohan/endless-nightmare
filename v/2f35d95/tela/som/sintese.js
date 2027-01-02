@@ -93,7 +93,8 @@ const SONS = {
     chiado(500, 1.5, 0.45, 0.26 * f, { ate: 900 });
   },
   magiaRemendo: (f) => [440, 554, 659].forEach((n, i) => nota(n, 0.4, 0.1 * f, { atraso: i * 0.4, ataque: 0.08 })),
-  // fogo: sopro grave que se abre e estalos; gelo: notas de vidro bem agudas; raio: estalo seco e zumbido quebrado
+  // fogo: sopro grave que se abre e estalos; gelo: notas de vidro bem agudas; raio: estalo seco e zumbido quebrado,
+  // que muda com o tipo: um estalo cheio, uma fila de estalinhos agudos que se afasta, ou o estrondo
   magiaBrasa: (f) => {
     chiado(260, 0.8, 0.45, 0.4 * f, { ate: 1500 });
     nota(130, 0.3, 0.22 * f, { ate: 240, tipo: 'triangle' });
@@ -121,7 +122,19 @@ const SONS = {
     [3136, 2489, 3729, 2093].forEach((n, i) => nota(n, 0.22, 0.1 * f, { atraso: i * 0.035 }));
     nota(150, 0.16, 0.4 * f, { ate: 50, tipo: 'triangle' });
   },
-  magiaRaio: (f) => {
+  raioEspalhado: (f) => {
+    for (let i = 0; i < 6; i++) {
+      chiado(6200 - i * 500, 1.2, 0.05, (0.34 - i * 0.04) * f, { atraso: i * 0.055 });
+      nota(1900 - i * 170, 0.04, (0.1 - i * 0.01) * f, { ate: 600, tipo: 'sawtooth', atraso: i * 0.055 });
+    }
+  },
+  raioForte: (f) => {
+    chiado(4200, 0.5, 0.12, 0.7 * f, { ate: 700 });
+    nota(110, 0.7, 0.6 * f, { ate: 30, tipo: 'triangle', atraso: 0.02 });
+    chiado(380, 0.6, 0.9, 0.5 * f, { ate: 70, atraso: 0.06 });
+    for (const atraso of [0.06, 0.13, 0.21, 0.32]) nota(900, 0.06, 0.13 * f, { ate: 120, tipo: 'sawtooth', atraso });
+  },
+  raioConcentrado: (f) => {
     chiado(4800, 0.6, 0.07, 0.5 * f, { ate: 1200 });
     for (const atraso of [0.05, 0.11, 0.18]) nota(1100, 0.05, 0.13 * f, { ate: 180, tipo: 'sawtooth', atraso });
     nota(95, 0.28, 0.24 * f, { ate: 60, tipo: 'square', atraso: 0.03 });
@@ -307,11 +320,12 @@ export function tocar(nome, forca, atraso = 0) {
 }
 
 // vento, chuva e fogo contínuos; a música não tem reserva sintetizada: sem arquivo, é silêncio
-export function trovao(perto) {
+export function trovao(perto, forca = 0.6) {
   const espera = 1.6 * (1 - perto) + 0.12;
-  if (perto > 0.6) chiado(2600, 0.6, 0.28, 0.5 * perto, { ate: 300, atraso: espera });
-  chiado(140, 0.7, 2.6, 0.5 + perto * 0.5, { ate: 50, atraso: espera + 0.05 });
-  nota(52, 2.2, 0.35 + perto * 0.3, { ate: 30, tipo: 'sawtooth', atraso: espera + 0.05, ataque: 0.08 });
+  const k = 0.52 + 0.8 * forca;
+  if (perto > 0.84 - 0.4 * forca) chiado(2600, 0.6, 0.28, 0.5 * perto * k, { ate: 300, atraso: espera });
+  chiado(140, 0.7, 2 + forca, (0.5 + perto * 0.5) * k, { ate: 50, atraso: espera + 0.05 });
+  nota(64 - 20 * forca, 2.2, (0.35 + perto * 0.3) * k, { ate: 30, tipo: 'sawtooth', atraso: espera + 0.05, ataque: 0.08 });
 }
 // `tem` diz o que já toca de arquivo: essas partes ficam caladas aqui
 export function ambiente(dt, { noite, fogo, chuva = 0, vento = 0 }, tem = {}) {

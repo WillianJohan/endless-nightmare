@@ -191,7 +191,7 @@ export function criarMotor(ctx, saida, { relogio = () => Date.now() / 1000 } = {
   }
 
   // toca um efeito; devolve false se o arquivo ainda não está aqui
-  function tocar(nome, { forca = 1, pan = 0, atraso = 0, abafa = 0, fora = false } = {}) {
+  function tocar(nome, { forca = 1, pan = 0, atraso = 0, abafa = 0, fora = false, tom = 0 } = {}) {
     const x = obter(nome);
     if (!x) return false;
     const { ficha, prontos } = x;
@@ -219,7 +219,7 @@ export function criarMotor(ctx, saida, { relogio = () => Date.now() / 1000 } = {
     ultima.set(nome, { i, t: agora });
     const s = ctx.createBufferSource();
     s.buffer = prontos[i];
-    s.playbackRate.value = 2 ** (((Math.random() * 2 - 1) * (ficha.altura ?? 0)) / 12);
+    s.playbackRate.value = 2 ** (((Math.random() * 2 - 1) * (ficha.altura ?? 0) + tom) / 12);
     const ganho = 10 ** ((ficha.ganho - Math.random() * (ficha.volume ?? 0)) / 20) * forca;
     const onde = grupo(nome, ficha.barra);
     const corte = fora ? Math.min(abafa || 2400, 2400) : abafa;
