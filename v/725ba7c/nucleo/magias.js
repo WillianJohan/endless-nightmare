@@ -19,6 +19,13 @@ export function estourarBrasa(m, t, j, bateu) {
   for (const b of pegos) if (b === bateu || !emPaz(b)) atingir(m, b, 'fogo', t.dano, j, { empurra: t.empurra, a: rumo(t, b) });
 }
 
+// o tipo deste Raio. Um sorteio só por uso, no mundo de quem o criou: a visita recebe o nome pronto nos eventos
+function sortearTipo(m, tipos) {
+  let resta = m.sorte();
+  return Object.keys(tipos).find((nome) => (resta -= tipos[nome].chance) < 0) ?? Object.keys(tipos)[0];
+}
+
+// Quem sorteia um tipo devolve o nome dele, que vai no evento `magia`
 export const SOLTAR = {
   brasa(m, j, a, f) {
     lancar(m, j, a, 'brasa', f.vel, { resta: f.longe, dano: f.dano, area: f.raio, empurra: f.empurra });
@@ -28,12 +35,15 @@ export const SOLTAR = {
     m.evento('geou', j.x, j.z, { j: j.id, r: f.raio });
     for (const b of vivosPerto(m, j, f.raio)) if (!emPaz(b)) atingir(m, b, 'gelo', f.dano, j, { empurra: f.empurra, a: rumo(j, b) });
   },
-  // Raio: o primeiro da frente e, dele, quem estiver mais perto, perdendo força a cada pulo. `pontos` é o caminho, para a tela riscar
+  // Raio: o primeiro da frente e, dele, quem estiver mais perto, perdendo força a cada pulo. Quanto fere e a quantos
+  // passa é do tipo sorteado. `pontos` é o caminho, para a tela riscar
   raio(m, j, a, f) {
+    const tipo = sortearTipo(m, f.tipos);
+    const { vale, pulos, pulo, perde } = f.tipos[tipo];
     const pontos = [[cent(j.x), cent(j.z)]];
     const pegos = [];
     let b = alvos(m, j.x, j.z, a, f.longe, f.arco).map((o) => o.b).find((o) => !emPaz(o));
-    let { dano } = f;
+    let dano = f.dano * vale;
     if (!b) {
       const [x, z] = [j.x + Math.cos(a) * f.longe, j.z + Math.sin(a) * f.longe];
       const k = m.terreno.linhaLivre(j.x, j.z, x, z, m.tempo);
@@ -42,17 +52,18 @@ export const SOLTAR = {
     while (b) {
       pegos.push(b);
       pontos.push([cent(b.x), cent(b.z)]);
-      if (pegos.length > f.pulos) break;
+      if (pegos.length > pulos) break;
       const de = b;
-      b = vivosPerto(m, de, f.pulo)
+      b = vivosPerto(m, de, pulo)
         .filter((o) => !pegos.includes(o) && !emPaz(o))
         .sort((p, q) => Math.hypot(p.x - de.x, p.z - de.z) - Math.hypot(q.x - de.x, q.z - de.z))[0];
     }
-    m.evento('relampejou', j.x, j.z, { j: j.id, pontos });
+    m.evento('relampejou', j.x, j.z, { j: j.id, pontos, tipo });
     // o caminho inteiro é escolhido antes de ferir: quem cai no meio ainda passa o raio adiante
     pegos.forEach((o, k) => {
       atingir(m, o, 'raio', dano, j, { empurra: f.empurra, a: rumo(k ? pegos[k - 1] : j, o) });
-      dano *= f.perde;
+      dano *= perde;
     });
+    return tipo;
   },
 };

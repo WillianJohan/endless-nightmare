@@ -4,7 +4,8 @@ import { VEL_GIRO } from './acoes.js';
 const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, L3: 10, R3: 11, CIMA: 12, BAIXO: 13, ESQ: 14, DIR: 15 };
 const ZONA = { esq: 0.18, dir: 0.24 };
 const SEGURA_VIEW = 0.45; // segundos
-const REPETE = { primeira: 0.35, depois: 0.09 };
+const REPETE = { primeira: 0.35, depois: 0.09, obra: 0.13 };
+const SETAS = [[B.CIMA, [0, -1]], [B.BAIXO, [0, 1]], [B.ESQ, [-1, 0]], [B.DIR, [1, 0]]];
 
 // zona morta radial: abaixo de z é zero; dali até 0.95 vai de 0 a 1 numa curva que dá controle no começo
 export function zonaMorta(x, y, z) {
@@ -148,6 +149,7 @@ export class Gamepad {
       if (Math.hypot(x, y) > 0.35) this.c.aoAgir('apontar', Math.atan2(y, x));
     }
     if (contexto === 'mapa' && (dir[0] || dir[1])) this.c.aoAgir('rolar2', [dir[0] * dt * 900, dir[1] * dt * 900]);
+    if (contexto === 'obra') return this.#repetirAjuste(agora);
     if (contexto !== 'janela' && contexto !== 'menu' && contexto !== 'texto') {
       this.foco.dir = null;
       return;
@@ -165,6 +167,17 @@ export class Gamepad {
     } else if (d && this.t >= this.foco.quando) {
       this.foco.quando = this.t + REPETE.depois;
       this.c.aoAgir('mover', d);
+    }
+  }
+
+  // construindo, segurar a setinha segue andando com a peça; o primeiro passo é do próprio aperto (`#desce`)
+  #repetirAjuste(agora) {
+    const d = SETAS.find(([b]) => agora[b])?.[1];
+    const nome = d ? `obra:${d}` : null;
+    if (nome !== this.foco.dir) this.foco = { dir: nome, quando: this.t + REPETE.primeira };
+    else if (d && this.t >= this.foco.quando) {
+      this.foco.quando = this.t + REPETE.obra;
+      this.c.aoAgir('ajuste', d);
     }
   }
 

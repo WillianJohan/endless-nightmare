@@ -16,7 +16,7 @@ import { quadro } from './laco.js';
 import { carregar, especial, magia, rolar, soltarCarga, travar, trocarAlvo, trocarEspecial, trocarMagia } from './luta.js';
 import * as mundos from './mundos.js';
 import { lerTeste, mundoDeTeste } from './modoTeste.js';
-import { construir, mirarObra, pontoDaObra } from './obra.js';
+import { ajustarObra, construir, mirarObra, pontoDaObra } from './obra.js';
 import { cancelarOrdem, comecarOrdem, tocarNaOrdem } from './ordem.js';
 import { agirNaReforma, construirDoLivro, pegarNaTela, reformar, soltarNaTela } from './reforma.js';
 import { abrirMenu, comecar, mostrarAbertura, pausar, sair, salvarJa, voltar } from './partida.js';
@@ -105,11 +105,8 @@ function aoAgir(acao, k) {
   else if (acao === 'girar') construir('girar');
   else if (acao === 'cancelar') estado.ordem ? cancelarOrdem() : construir(null);
   else if (acao === 'por') construir('por');
-  else if (acao === 'ajuste' && estado.obra) {
-    const [x, y] = estado.obra.ajuste;
-    estado.obra.ajuste = [Math.max(-4, Math.min(4, x + k[0])), Math.max(-4, Math.min(4, y + k[1]))];
-    mirarObra();
-  } else if (acao === 'cliqueDesce') carregar('clique');
+  else if (acao === 'ajuste' && estado.obra) ajustarObra(k);
+  else if (acao === 'cliqueDesce') carregar('clique');
   else if (acao === 'pesadoDesce') carregar('pesado');
   else if (acao === 'inclinar') {
     const q = cena.camera.inclinaQuer;

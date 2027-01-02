@@ -123,7 +123,7 @@ function pegar(p, ponto) {
   const { w, h } = medidas(p);
   const centro = { x: p.x + w / 2, z: p.z + h / 2 };
   estado.obra = {
-    ajuste: [0, 0],
+    alvo: null,
     tipo: p.tipo,
     cor: p.cor,
     v: !!p.v,

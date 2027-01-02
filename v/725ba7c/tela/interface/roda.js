@@ -17,7 +17,7 @@ export const MAGIAS = {
   remendo: { ...REGRAS.remendo, diz: 'Costura um pouco da vida, devagar.', icone: 'magiaRemendo' },
   brasa: { ...REGRAS.brasa, diz: 'Bola de fogo: estoura e deixa queimando. Apaga o gelo.', icone: 'magiaBrasa' },
   geada: { ...REGRAS.geada, diz: 'Gela em volta de você. Duas seguidas congelam, e o golpe forte estilhaça.', icone: 'magiaGeada' },
-  raio: { ...REGRAS.raio, diz: 'Pula de um inimigo para outro. Eletrizado apanha mais.', icone: 'magiaRaio' },
+  raio: { ...REGRAS.raio, diz: 'Cada uso sai de um jeito: forte em poucos, fraco em muitos ou, raro, fortíssimo. Eletrizado apanha mais.', icone: 'magiaRaio' },
 };
 
 export class Roda {

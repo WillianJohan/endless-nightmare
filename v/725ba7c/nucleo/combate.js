@@ -315,9 +315,10 @@ export function soltarMagia(m, j, a, nome, arma = j.mao) {
   return true;
 }
 function lancarMagia(m, j, a, nome, f) {
-  if (SOLTAR[nome]) SOLTAR[nome](m, j, a, f);
+  let tipo;
+  if (SOLTAR[nome]) tipo = SOLTAR[nome](m, j, a, f);
   else lancar(m, j, a, nome, f.vel, { resta: f.longe, dano: f.dano, area: f.raio, empurra: f.empurra, nivel: 1, fura: nome === 'novelo' ? [] : null });
-  m.evento('magia', j.x, j.z, { j: j.id, m: nome, a });
+  m.evento('magia', j.x, j.z, { j: j.id, m: nome, a, ...(tipo && { tipo }) });
 }
 // um fio de Linha volta sozinho, para sempre haver uma Agulha na mão
 function fiar(j, dt) {

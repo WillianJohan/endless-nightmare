@@ -223,7 +223,9 @@ export const CORNETA = { raio: 7, dura: 3, folga: 12, vel: 4.6 };
 
 // A barra Linha enche ao acertar com arma, e paga as magias.
 // As de fogo, gelo e raio (em ../magias.js) deixam um estado no alvo (./elementos.js). `busca`: sem mira travada, até onde a tela procura o
-// inimigo para apontar. `pulos`: a quantos mais o Raio passa; `pulo`: até que distância; `perde`: por quanto o dano se multiplica a cada um
+// inimigo para apontar. Cada Raio sorteia um de `tipos`: `chance` (somam 1), `vale` multiplica o dano, `pulos` é a quantos mais ele passa,
+// `pulo`, até que distância, e `perde`, por quanto o dano se multiplica a cada um. Na média, de um a seis alvos, dá o dano do Raio de antes do
+// sorteio (28 no primeiro, três pulos perdendo 25%), com folga de 10%: mexeu num tipo, acerte os outros
 // Sozinha ela volta só até `sozinha.ate` (uma Agulha), 1 ponto a cada `cada` segundos, depois de `demora` sem soltar magia
 export const LINHA = { max: 100, golpe: 8, forte: 12, sozinha: { ate: 25, cada: 0.4, demora: 6 } };
 export const MAGIAS = {
@@ -232,5 +234,12 @@ export const MAGIAS = {
   remendo: { nome: 'Remendo', custo: 50, espera: 0.3, cura: 25, demora: 1.5 },
   brasa: { nome: 'Brasa', custo: 40, espera: 0.5, dano: 26, vel: 11, longe: 9, raio: 1.7, empurra: 0.6 },
   geada: { nome: 'Geada', custo: 35, espera: 0.5, dano: 12, raio: 3.2, empurra: 0.2 },
-  raio: { nome: 'Raio', custo: 35, espera: 0.45, dano: 28, longe: 8, arco: 0.45, pulos: 3, pulo: 3.6, perde: 0.75, empurra: 0.2 },
+  raio: {
+    nome: 'Raio', custo: 35, espera: 0.45, dano: 28, longe: 8, arco: 0.45, empurra: 0.2,
+    tipos: {
+      concentrado: { chance: 0.45, vale: 1.2, pulos: 1, pulo: 3.6, perde: 0.75 },
+      espalhado: { chance: 0.45, vale: 0.65, pulos: 5, pulo: 5.4, perde: 0.95 },
+      forte: { chance: 0.1, vale: 1.85, pulos: 3, pulo: 3.6, perde: 0.75 },
+    },
+  },
 };

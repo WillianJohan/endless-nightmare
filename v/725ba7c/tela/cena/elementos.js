@@ -19,8 +19,14 @@ function saltar(c, x, z, n, cor, { forma = F.bola, v = 2, sobe = [0.8, 3], g = 0
 }
 const onda = (c, x, z, raio, cor, vida = 0.35) => c.fx.criar({ modo: ONDA, x, z, raio, cor, vida });
 
+// Como se vê cada tipo de Raio: `grosso` e `torto` são do risco, `fios`, quantos correm juntos, `dura`, quanto demora a sumir
+const TIPOS_DE_RAIO = {
+  concentrado: { grosso: 1.5, torto: 0.16, fios: 1, dura: 1.1, halo: ROXO, cor: RAIO, clarao: 2.2, faiscas: 7, luz: 1.2 },
+  espalhado: { grosso: 0.65, torto: 0.55, fios: 2, dura: 1, halo: [0.35, 0.6, 1], cor: [0.72, 0.9, 1], clarao: 1.5, faiscas: 5, luz: 0.9 },
+  forte: { grosso: 2.6, torto: 0.42, fios: 2, dura: 1.7, halo: [1, 0.72, 0.25], cor: [1, 1, 0.92], clarao: 3.6, faiscas: 12, luz: 2.2 },
+};
 // o risco quebrado de um ponto a outro, em pedaços curtos que se apagam logo
-function riscar(c, [x0, z0], [x1, z1]) {
+function riscar(c, [x0, z0], [x1, z1], jeito) {
   const { R, Up } = c.camera;
   const d = Math.hypot(x1 - x0, z1 - z0);
   if (d < 0.05) return;
@@ -28,13 +34,14 @@ function riscar(c, [x0, z0], [x1, z1]) {
   const [lx, lz] = [-(z1 - z0) / d, (x1 - x0) / d];
   let antes = [x0, z0];
   for (let i = 1; i <= n; i++) {
-    const torto = i < n ? sorte(-0.34, 0.34) : 0;
+    const torto = i < n ? sorte(-jeito.torto, jeito.torto) : 0;
     const ate = [x0 + ((x1 - x0) * i) / n + lx * torto, z0 + ((z1 - z0) * i) / n + lz * torto];
     const [dx, dz] = [ate[0] - antes[0], ate[1] - antes[1]];
     const longo = Math.hypot(dx * R.x + dz * R.z, dx * Up.x + dz * Up.z) * 1.15;
     const meio = { x: (antes[0] + ate[0]) / 2, y: 0.8, z: (antes[1] + ate[1]) / 2, rot: c.anguloNaTela(dx, 0, dz), entra: 0, add: 1, forma: F.risco };
-    c.part.criar({ ...meio, tam: 0.34, alonga: longo / 0.34, vida: 0.2, cor: ROXO, a: 0.7 });
-    c.part.criar({ ...meio, tam: 0.15, alonga: longo / 0.15, vida: 0.28, cor: RAIO });
+    const [fora, dentro] = [0.34 * jeito.grosso, 0.15 * jeito.grosso];
+    c.part.criar({ ...meio, tam: fora, alonga: longo / fora, vida: 0.2 * jeito.dura, cor: jeito.halo, a: 0.7 });
+    c.part.criar({ ...meio, tam: dentro, alonga: longo / dentro, vida: 0.28 * jeito.dura, cor: jeito.cor });
     antes = ate;
   }
 }
@@ -51,16 +58,20 @@ export const REACOES_DE_ELEMENTO = {
     });
   },
   relampejou(c, e) {
+    const jeito = TIPOS_DE_RAIO[e.tipo] ?? TIPOS_DE_RAIO.concentrado;
+    const forte = e.tipo === 'forte';
     for (let k = 1; k < e.pontos.length; k++) {
       const [x, z] = e.pontos[k];
       c.depois((k - 1) * 0.05, () => {
-        riscar(c, e.pontos[k - 1], e.pontos[k]);
-        clarao(c, x, z, RAIO, 2, 0.8);
-        saltar(c, x, z, 6, RAIO, { forma: F.estrela, v: 3, vida: [0.2, 0.45] });
+        for (let fio = 0; fio < jeito.fios; fio++) riscar(c, e.pontos[k - 1], e.pontos[k], jeito);
+        clarao(c, x, z, jeito.cor, jeito.clarao, 0.8);
+        if (forte) onda(c, x, z, 1.5, 0xffe9a0, 0.35);
+        saltar(c, x, z, jeito.faiscas, jeito.cor, { forma: F.estrela, v: 3, vida: [0.2, 0.45] });
       });
     }
     const [x, z] = e.pontos[1];
-    c.luzTemp({ x, z, h: 0.8, r: 6, cor: [0.9, 0.88, 1], i: 1.2 }, 0.2);
+    c.luzTemp({ x, z, h: 0.8, r: forte ? 9 : 6, cor: [0.9, 0.88, 1], i: jeito.luz }, 0.2 * jeito.dura);
+    if (forte && e.j === c.eu) c.impacto({ treme: 0.2 });
   },
   pegouFogo(c, e) {
     clarao(c, e.x, e.z, FOGO, 2);
